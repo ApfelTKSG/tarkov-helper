@@ -15,6 +15,7 @@ import CollectorBadge, { COLLECTOR_ID } from './CollectorBadge';
 import { taskVariantLabel } from '@/src/domain/task-variant';
 import TraderDashboard from './TraderDashboard';
 import MapTasks from './MapTasks';
+import MapOverview from './MapOverview';
 import ProfileControls from './ProfileControls';
 
 import WorkspaceHeader, { type WorkspaceSection } from './WorkspaceHeader';
@@ -109,7 +110,7 @@ export default function GameWorkspace({
               : 'mx-auto max-w-7xl space-y-5 px-4 py-6'
         }
       >
-        {!tablePage && (
+        {!tablePage && section !== 'home' && (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-bold">{title}</h1>
             {snapshot &&
@@ -139,7 +140,9 @@ export default function GameWorkspace({
         )}
         {(!ready || loading) && !error && <p role="status">ゲームデータと進捗を読み込み中…</p>}
         {snapshot &&
-          (section === 'settings' ? (
+          (section === 'home' ? (
+            <MapOverview />
+          ) : section === 'settings' ? (
             <ProfileControls hidePlayerLevel expanded />
           ) : section.startsWith('hideout') ? (
             <HideoutView firOnly={section === 'hideout-fir'} />

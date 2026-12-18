@@ -6,11 +6,11 @@ import PlayerLevelInput from './PlayerLevelInput';
 import TraderNavigation from './TraderNavigation';
 
 export type WorkspaceSection =
-  'tasks' | 'items' | 'collector' | 'hideout' | 'hideout-fir' | 'maps' | 'settings';
+  'home' | 'tasks' | 'items' | 'collector' | 'hideout' | 'hideout-fir' | 'maps' | 'settings';
 const tabControl = 'ui-nav-link';
 const links = [
-  { section: 'tasks', href: '/', label: 'タスク' },
-  { section: 'maps', href: '/maps', label: 'マップ別' },
+  { section: 'home', href: '/', label: 'マップ' },
+  { section: 'tasks', href: '/tasks', label: 'タスク一覧' },
   { section: 'items', href: '/fir', label: 'FiR' },
 ] as const;
 
@@ -42,6 +42,7 @@ export default function WorkspaceHeader({
                   className={tabControl}
                   aria-current={
                     section === link.section ||
+                    (link.section === 'home' && section === 'maps') ||
                     (link.section === 'items' && section === 'collector')
                       ? 'page'
                       : undefined
@@ -60,7 +61,9 @@ export default function WorkspaceHeader({
             </Link>
           </div>
         </div>
-        <TraderNavigation trader={trader} allSelected={!trader && section === 'tasks'} />
+        {section !== 'home' && section !== 'maps' && (
+          <TraderNavigation trader={trader} allSelected={!trader && section === 'tasks'} />
+        )}
       </div>
     </header>
   );

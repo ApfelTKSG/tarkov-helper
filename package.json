@@ -11,6 +11,8 @@
     "format": "prettier --write app src tests scripts/update-game-data.mjs",
     "typecheck": "tsc --noEmit --incremental false",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "check": "node scripts/check.mjs",
+    "hooks:install": "git config core.hooksPath .githooks",
     "data:update": "node scripts/update-game-data.mjs"
   },
   "dependencies": {

@@ -1,0 +1,126 @@
+'use client';
+
+import type { GameSnapshot, GameTask } from '@/src/domain/game';
+import { objectiveSummary } from '@/src/domain/objective-summary';
+
+export default function MapTaskSelectionTable({
+  tasks,
+  snapshot,
+  mapId,
+  selectedIds,
+  onToggle,
+  highlightedTask,
+  onHover,
+  onFocusTask,
+}: {
+  tasks: GameTask[];
+  snapshot: GameSnapshot;
+  mapId: string;
+  selectedIds: string[];
+  onToggle: (id: string) => void;
+  highlightedTask: string;
+  onHover: (id: string) => void;
+  onFocusTask: (id: string) => void;
+}) {
+  return (
+    <div className="border-y border-[var(--ui-line)]">
+      <table
+        aria-label="今回のレイドで進めるタスク"
+        className="w-full table-fixed border-collapse text-left text-sm"
+      >
+        <thead className="sticky top-0 z-10 bg-[var(--ui-surface)] text-xs text-[var(--ui-muted)]">
+          <tr>
+            <th scope="col" className="w-11 py-2 text-center font-normal">
+              選択
+            </th>
+            <th scope="col" className="w-[42%] px-2 py-2 font-normal">
+              タスク
+            </th>
+            <th scope="col" className="px-2 py-2 font-normal">
+              今回の目標
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-[var(--ui-line)]">
+          {tasks.map((task) => {
+            const id = `map-task-${task.id}`;
+            const objectives = task.objectives.filter(
+              (objective) =>
+                !objective.optional &&
+                (objective.maps?.length ? objective.maps.includes(mapId) : task.map === mapId),
+            );
+            const summary = objectives
+              .map((objective) => {
+                const action = ['findItem', 'findQuestItem'].includes(objective.type)
+                  ? '回収'
+                  : ['plantItem', 'plantQuestItem'].includes(objective.type)
+                    ? '設置'
+                    : '';
+                return `${action ? `${action}：` : ''}${objectiveSummary(objective, snapshot)}`;
+              })
+              .join(' / ');
+            return (
+              <tr
+                key={task.id}
+                data-task-row={task.id}
+                data-task-highlighted={highlightedTask === task.id}
+                onPointerEnter={(event) => {
+                  if (event.pointerType !== 'touch') onHover(task.id);
+                }}
+                onPointerLeave={(event) => {
+                  if (event.pointerType !== 'touch') onHover('');
+                }}
+                onFocusCapture={(event) => {
+                  if (event.target.matches(':focus-visible')) onFocusTask(task.id);
+                }}
+                onBlurCapture={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) onFocusTask('');
+                }}
+                onClick={() => onToggle(task.id)}
+                className={`cursor-pointer data-[task-highlighted=true]:outline data-[task-highlighted=true]:outline-1 data-[task-highlighted=true]:-outline-offset-1 data-[task-highlighted=true]:outline-white/60 ${
+                  selectedIds.includes(task.id)
+                    ? 'bg-[var(--ui-raised)]'
+                    : 'hover:bg-[var(--ui-surface)]'
+                }`}
+              >
+                <td className="align-top">
+                  <label
+                    className="grid min-h-11 w-11 cursor-pointer place-items-center"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <input
+                      id={id}
+                      type="checkbox"
+                      aria-label={`${task.name} を今回のレイドで進める`}
+                      checked={selectedIds.includes(task.id)}
+                      onChange={() => onToggle(task.id)}
+                      className="size-4 accent-[var(--ui-accent)]"
+                    />
+                  </label>
+                </td>
+                <td className="px-2 py-3 align-top break-words">
+                  <span className="block font-medium">{task.name}</span>
+                  <span className="text-xs text-[var(--ui-muted)]">
+                    {snapshot.traders.find((trader) => trader.id === task.trader)?.name}
+                  </span>
+                </td>
+                <td className="px-2 py-3 align-top text-xs leading-5 break-words text-[var(--ui-muted)]">
+                  <p className="line-clamp-3" title={summary}>
+                    {summary || '目標はタスクを選択して確認'}
+                  </p>
+                </td>
+              </tr>
+            );
+          })}
+          {!tasks.length && (
+            <tr>
+              <td colSpan={3} className="px-3 py-6 text-sm text-[var(--ui-muted)]">
+                該当する進行可能なタスクはありません。
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
