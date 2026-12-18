@@ -399,11 +399,11 @@ export default function TaskLocationMap({
                           <span
                             key={index}
                             aria-hidden="true"
-                            className="pointer-events-none absolute size-1 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/50 bg-white/45"
+                            className="pointer-events-none absolute size-1 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/80 bg-white/75"
                             style={{
                               left: `${(view.x + (pin.left / 100) * view.width) * 100}%`,
                               top: `${(view.y + (pin.top / 100) * view.height) * 100}%`,
-                              opacity: pin.onLayer ? 1 : 0.28,
+                              opacity: pin.onLayer ? 1 : 0.55,
                             }}
                           />
                         ))}
@@ -438,12 +438,12 @@ export default function TaskLocationMap({
                                       popupPin.left === left &&
                                       popupPin.top === top
                                     }
-                                    className="grid shrink-0 place-items-center rounded-full border border-neutral-300/50 bg-neutral-950/60 font-bold text-neutral-200/80 aria-pressed:border-white aria-pressed:text-white aria-pressed:ring-1 aria-pressed:ring-white/80"
+                                    className="grid shrink-0 place-items-center rounded-full border border-neutral-200/85 bg-neutral-950/90 font-bold text-white aria-pressed:border-white aria-pressed:text-white aria-pressed:ring-1 aria-pressed:ring-white/80"
                                     data-map-layer={onLayer ? 'current' : 'other'}
                                     style={{
                                       width: pinSize,
                                       height: pinSize,
-                                      opacity: onLayer ? 1 : 0.28,
+                                      opacity: onLayer ? 1 : 0.55,
                                       fontSize: pinSize === 24 ? 12 : pinSize === 32 ? 14 : 18,
                                     }}
                                     onPointerDown={(event) => event.stopPropagation()}
