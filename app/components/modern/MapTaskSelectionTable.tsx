@@ -17,7 +17,7 @@ export default function MapTaskSelectionTable({
   onToggle: (id: string) => void;
 }) {
   return (
-    <div className="max-h-80 min-h-0 overflow-y-auto overscroll-contain border-y border-[var(--ui-line)] lg:max-h-none lg:flex-1">
+    <div className="border-y border-[var(--ui-line)]">
       <table
         aria-label="今回のレイドで進めるタスク"
         className="w-full table-fixed border-collapse text-left text-sm"

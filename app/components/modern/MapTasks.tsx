@@ -16,13 +16,12 @@ import type { MapPinSize } from '@/src/domain/map-viewport';
 export default function MapTasks() {
   const searchParams = useSearchParams();
   const { snapshot, profile, availability } = useGame();
-  const [selectedMap, setMap] = useState<string | null>(null);
   const [pinSize, setPinSize] = useState<MapPinSize>(24);
   const [query, setQuery] = useState('');
   const [mapSelections, setMapSelections] = useState<Record<string, string[]>>({});
   if (!snapshot) return null;
   const choices = snapshot.maps.filter(visibleMap);
-  const map = selectedMap ?? searchParams.get('map') ?? '';
+  const map = searchParams.get('map') ?? '';
   const definition = choices.find((entry) => entry.id === map);
   if (!definition)
     return (
@@ -51,20 +50,6 @@ export default function MapTasks() {
           <h1 className="text-lg font-semibold">{definition.name}</h1>
           <span className="text-sm text-[var(--ui-muted)]">進行可能 {mapTasks.length}件</span>
         </div>
-        <label className="flex items-center gap-2 text-sm">
-          マップ
-          <select
-            className="ui-control min-h-11 max-w-48"
-            value={map}
-            onChange={(event) => setMap(event.target.value)}
-          >
-            {choices.map((choice) => (
-              <option key={choice.id} value={choice.id}>
-                {choice.name}
-              </option>
-            ))}
-          </select>
-        </label>
       </div>
       <TaskLocationMap
         key={selectionKey}

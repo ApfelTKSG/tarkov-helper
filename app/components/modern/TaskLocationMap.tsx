@@ -98,9 +98,9 @@ export default function TaskLocationMap({
   return (
     <section
       aria-label={`${mapName} のタスク地図`}
-      className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded border border-[var(--ui-line)] p-3 lg:overflow-hidden"
+      className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded border border-[var(--ui-line)] p-3 [overflow-anchor:none] lg:overflow-hidden"
     >
-      <div className="grid min-h-0 items-stretch gap-3 lg:h-full lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[minmax(0,1fr)_auto_auto]">
+      <div className="grid min-h-0 items-stretch gap-3 lg:h-full lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[minmax(0,1fr)]">
         <div className="order-2 flex min-h-0 min-w-0 flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <h2 className="font-semibold">今回進めるタスク</h2>
@@ -127,21 +127,154 @@ export default function TaskLocationMap({
               選択を解除
             </button>
           </div>
-          <MapTaskSelectionTable
-            tasks={tasks}
-            snapshot={snapshot}
-            mapId={mapId}
-            selectedIds={selectedIds}
-            onToggle={toggle}
-          />
-          {selectedTasks.some((selected) => !tasks.some((task) => task.id === selected.id)) && (
-            <p className="text-xs text-slate-400">
-              検索で非表示になった選択タスクも地図に表示しています。
-            </p>
-          )}
+          <div className="min-h-0 max-h-[65dvh] flex-1 space-y-3 overflow-y-auto overscroll-contain [overflow-anchor:none] [scrollbar-gutter:stable] lg:max-h-none">
+            <MapTaskSelectionTable
+              tasks={tasks}
+              snapshot={snapshot}
+              mapId={mapId}
+              selectedIds={selectedIds}
+              onToggle={toggle}
+            />
+            {selectedTasks.some((selected) => !tasks.some((task) => task.id === selected.id)) && (
+              <p className="text-xs text-slate-400">
+                検索で非表示になった選択タスクも地図に表示しています。
+              </p>
+            )}
+            {active && (
+              <div
+                role="region"
+                aria-label="選択した目標の詳細"
+                className="space-y-2 border-l-2 border-[var(--ui-accent)] bg-[var(--ui-surface)] p-3 text-sm"
+              >
+                <p className="font-semibold">
+                  {active.task.name} · {markerStyle(active.objective).label}
+                </p>
+                <p>{active.objective.description}</p>
+                {!!active.objective.requiredKeys?.length && (
+                  <p>
+                    この目標の鍵：
+                    {active.objective.requiredKeys.map((group) => `［${names(group)}］`).join('、')}
+                  </p>
+                )}
+                {!!(active.objective.items?.length || active.objective.item) && (
+                  <p>
+                    {['plantItem', 'plantQuestItem'].includes(active.objective.type)
+                      ? '持込品'
+                      : '対象アイテム'}
+                    ：
+                    {names(
+                      active.objective.items?.length
+                        ? active.objective.items
+                        : [active.objective.item!],
+                    )}{' '}
+                    × {active.objective.count ?? 1}
+                    {active.objective.foundInRaid ? '（FiR必須）' : ''}
+                  </p>
+                )}
+                {active.objective.markerItem && (
+                  <p>
+                    持込品：{itemName(active.objective.markerItem)} × {active.objective.count ?? 1}
+                  </p>
+                )}
+                {active.objective.foundInRaid &&
+                  !active.objective.items?.length &&
+                  !active.objective.item && <p>FiR必須</p>}
+                {!active.objective.requiredKeys?.length && (
+                  <p className="text-xs text-slate-400">この目標に対応する鍵の登録はありません。</p>
+                )}
+              </div>
+            )}
+            {!!selectedTasks.length && (
+              <details className="min-w-0 space-y-3">
+                <summary className="cursor-pointer py-2 text-sm text-[var(--ui-muted)]">
+                  選択したタスクの目標（{selectedTasks.length}件）
+                </summary>
+                <div className="space-y-4">
+                  {selectedTasks.map((task) => {
+                    const trader = snapshot.traders.find((entry) => entry.id === task.trader);
+                    const jpWiki =
+                      trader &&
+                      `https://wikiwiki.jp/eft/${encodeURIComponent(trader.englishName)}/${encodeURIComponent(task.englishName.replace(/\s*\[PVP ZONE\]$/i, '').trim())}`;
+                    const keys =
+                      task.neededKeys
+                        ?.filter((entry) => entry.map === mapId)
+                        .flatMap((entry) => entry.keys) ?? [];
+                    return (
+                      <div key={task.id} className="min-w-0 space-y-2">
+                        <div className="flex flex-wrap items-center gap-2 text-sm">
+                          <h3 className="break-words font-semibold">{task.name}</h3>
+                          {task.wikiLink && (
+                            <a
+                              className="ui-link inline-flex min-h-11 items-center underline"
+                              href={task.wikiLink}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              英語Wiki
+                            </a>
+                          )}
+                          {jpWiki && (
+                            <a
+                              className="ui-link inline-flex min-h-11 items-center underline"
+                              href={jpWiki}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              日本語Wiki
+                            </a>
+                          )}
+                          <button
+                            className="ui-control ml-auto min-h-11"
+                            onClick={() => toggle(task.id)}
+                            aria-label={`${task.name} の選択を解除`}
+                          >
+                            解除
+                          </button>
+                        </div>
+                        {!!keys.length && (
+                          <p className="text-xs text-slate-400">
+                            タスク全体の鍵候補：{names([...new Set(keys)])}
+                          </p>
+                        )}
+                        <ul
+                          aria-label={`${task.name} の目標`}
+                          className="divide-y divide-[var(--ui-line)] border-y border-[var(--ui-line)]"
+                        >
+                          {task.objectives.map((objective) => {
+                            const style = markerStyle(objective);
+                            const key = objectiveKey(task, objective);
+                            return (
+                              <li key={objective.id}>
+                                <button
+                                  type="button"
+                                  className="block min-h-11 w-full px-2 py-2 text-left text-sm break-words hover:bg-[var(--ui-surface)] aria-pressed:bg-[var(--ui-raised)]"
+                                  aria-pressed={activeObjective === key}
+                                  onClick={() => selectObjective(task, objective)}
+                                >
+                                  <span className="font-semibold">
+                                    {style.symbol} {style.label}
+                                  </span>{' '}
+                                  {objective.description}
+                                  {!objectivesWithPins.has(key) && (
+                                    <span className="text-xs text-slate-400">
+                                      （表示中の地図・階層にピンなし）
+                                    </span>
+                                  )}
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    );
+                  })}
+                </div>
+              </details>
+            )}
+          </div>
         </div>
         <div className="contents">
-          <div className="order-1 flex h-[56dvh] min-h-80 min-w-0 flex-col gap-2 lg:col-start-1 lg:row-start-1 lg:row-span-3 lg:h-full lg:min-h-0">
+          <div className="order-1 flex h-[56dvh] min-h-80 min-w-0 flex-col gap-2 lg:col-start-1 lg:row-start-1 lg:h-full lg:min-h-0">
             {map && image ? (
               <>
                 <MapViewport
@@ -298,7 +431,11 @@ export default function TaskLocationMap({
                                     key={key}
                                     type="button"
                                     aria-label={`${task.name} · ${style.label}: ${objective.description}`}
-                                    aria-pressed={activeObjective === key}
+                                    aria-pressed={
+                                      popupPin?.key === key &&
+                                      popupPin.left === left &&
+                                      popupPin.top === top
+                                    }
                                     className={`grid shrink-0 place-items-center rounded-full border bg-slate-950 font-bold aria-pressed:ring-2 aria-pressed:ring-[var(--ui-accent)] ${style.color}`}
                                     style={{
                                       width: pinSize,
@@ -307,8 +444,17 @@ export default function TaskLocationMap({
                                     }}
                                     onPointerDown={(event) => event.stopPropagation()}
                                     onClick={() => {
-                                      selectObjective(task, objective);
-                                      setPopupPin({ key, left, top });
+                                      if (
+                                        popupPin?.key === key &&
+                                        popupPin.left === left &&
+                                        popupPin.top === top
+                                      ) {
+                                        setPopupPin(null);
+                                        setActiveObjective('');
+                                      } else {
+                                        setActiveObjective(key);
+                                        setPopupPin({ key, left, top });
+                                      }
                                     }}
                                   >
                                     {style.symbol}
@@ -344,137 +490,6 @@ export default function TaskLocationMap({
               </div>
             )}
           </div>
-          {active && (
-            <div
-              role="region"
-              aria-label="選択した目標の詳細"
-              className="order-3 max-h-32 space-y-2 overflow-y-auto border-l-2 border-[var(--ui-accent)] bg-[var(--ui-surface)] p-3 text-sm lg:col-start-2"
-            >
-              <p className="font-semibold">
-                {active.task.name} · {markerStyle(active.objective).label}
-              </p>
-              <p>{active.objective.description}</p>
-              {!!active.objective.requiredKeys?.length && (
-                <p>
-                  この目標の鍵：
-                  {active.objective.requiredKeys.map((group) => `［${names(group)}］`).join('、')}
-                </p>
-              )}
-              {!!(active.objective.items?.length || active.objective.item) && (
-                <p>
-                  {['plantItem', 'plantQuestItem'].includes(active.objective.type)
-                    ? '持込品'
-                    : '対象アイテム'}
-                  ：
-                  {names(
-                    active.objective.items?.length
-                      ? active.objective.items
-                      : [active.objective.item!],
-                  )}{' '}
-                  × {active.objective.count ?? 1}
-                  {active.objective.foundInRaid ? '（FiR必須）' : ''}
-                </p>
-              )}
-              {active.objective.markerItem && (
-                <p>
-                  持込品：{itemName(active.objective.markerItem)} × {active.objective.count ?? 1}
-                </p>
-              )}
-              {active.objective.foundInRaid &&
-                !active.objective.items?.length &&
-                !active.objective.item && <p>FiR必須</p>}
-              {!active.objective.requiredKeys?.length && (
-                <p className="text-xs text-slate-400">この目標に対応する鍵の登録はありません。</p>
-              )}
-            </div>
-          )}
-          {!!selectedTasks.length && (
-            <details className="order-4 max-h-40 min-w-0 space-y-3 overflow-y-auto lg:col-start-2">
-              <summary className="cursor-pointer py-2 text-sm text-[var(--ui-muted)]">
-                選択したタスクの目標（{selectedTasks.length}件）
-              </summary>
-              <div className="space-y-4">
-                {selectedTasks.map((task) => {
-                  const trader = snapshot.traders.find((entry) => entry.id === task.trader);
-                  const jpWiki =
-                    trader &&
-                    `https://wikiwiki.jp/eft/${encodeURIComponent(trader.englishName)}/${encodeURIComponent(task.englishName.replace(/\s*\[PVP ZONE\]$/i, '').trim())}`;
-                  const keys =
-                    task.neededKeys
-                      ?.filter((entry) => entry.map === mapId)
-                      .flatMap((entry) => entry.keys) ?? [];
-                  return (
-                    <div key={task.id} className="min-w-0 space-y-2">
-                      <div className="flex flex-wrap items-center gap-2 text-sm">
-                        <h3 className="break-words font-semibold">{task.name}</h3>
-                        {task.wikiLink && (
-                          <a
-                            className="ui-link inline-flex min-h-11 items-center underline"
-                            href={task.wikiLink}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            英語Wiki
-                          </a>
-                        )}
-                        {jpWiki && (
-                          <a
-                            className="ui-link inline-flex min-h-11 items-center underline"
-                            href={jpWiki}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            日本語Wiki
-                          </a>
-                        )}
-                        <button
-                          className="ui-control ml-auto min-h-11"
-                          onClick={() => toggle(task.id)}
-                          aria-label={`${task.name} の選択を解除`}
-                        >
-                          解除
-                        </button>
-                      </div>
-                      {!!keys.length && (
-                        <p className="text-xs text-slate-400">
-                          タスク全体の鍵候補：{names([...new Set(keys)])}
-                        </p>
-                      )}
-                      <ul
-                        aria-label={`${task.name} の目標`}
-                        className="divide-y divide-[var(--ui-line)] border-y border-[var(--ui-line)]"
-                      >
-                        {task.objectives.map((objective) => {
-                          const style = markerStyle(objective);
-                          const key = objectiveKey(task, objective);
-                          return (
-                            <li key={objective.id}>
-                              <button
-                                type="button"
-                                className="block min-h-11 w-full px-2 py-2 text-left text-sm break-words hover:bg-[var(--ui-surface)] aria-pressed:bg-[var(--ui-raised)]"
-                                aria-pressed={activeObjective === key}
-                                onClick={() => selectObjective(task, objective)}
-                              >
-                                <span className="font-semibold">
-                                  {style.symbol} {style.label}
-                                </span>{' '}
-                                {objective.description}
-                                {!objectivesWithPins.has(key) && (
-                                  <span className="text-xs text-slate-400">
-                                    （表示中の地図・階層にピンなし）
-                                  </span>
-                                )}
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </div>
-                  );
-                })}
-              </div>
-            </details>
-          )}
         </div>
       </div>
     </section>

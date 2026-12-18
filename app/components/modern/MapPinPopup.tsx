@@ -39,21 +39,13 @@ export default function MapPinPopup({
         }
       }}
     >
-      <button
-        type="button"
-        aria-label="ピンのポップアップを閉じる"
-        className="absolute top-0.5 right-0.5 grid size-7 place-items-center rounded text-slate-300 hover:bg-white/10"
-        onClick={onClose}
-      >
-        ×
-      </button>
       {!compact && (
-        <p className="truncate pr-5 text-xs text-slate-300" title={taskName}>
+        <p className="truncate text-xs text-slate-300" title={taskName}>
           {taskName}
         </p>
       )}
       <p
-        className={`${compact ? 'pr-4' : 'mt-1'} line-clamp-2 text-sm leading-5 break-words`}
+        className={`${compact ? '' : 'mt-1'} line-clamp-2 text-sm leading-5 break-words`}
         title={`${label}：${summary}`}
       >
         <span className="font-semibold">{label}：</span>
