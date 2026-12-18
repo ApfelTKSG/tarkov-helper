@@ -1,7 +1,7 @@
 'use client';
 
 import type { GameSnapshot, GameTask } from '@/src/domain/game';
-import { objectiveSummary } from '@/src/domain/objective-summary';
+import { objectiveSummary, objectiveTargetNote } from '@/src/domain/objective-summary';
 
 export default function MapTaskSelectionTable({
   tasks,
@@ -49,6 +49,7 @@ export default function MapTaskSelectionTable({
                 !objective.optional &&
                 (objective.maps?.length ? objective.maps.includes(mapId) : task.map === mapId),
             );
+            const targetNotes = [...new Set(objectives.map(objectiveTargetNote).filter(Boolean))];
             const summary = objectives
               .map((objective) => {
                 const action = ['findItem', 'findQuestItem'].includes(objective.type)
@@ -108,6 +109,11 @@ export default function MapTaskSelectionTable({
                   <p className="line-clamp-3" title={summary}>
                     {summary || '目標はタスクを選択して確認'}
                   </p>
+                  {targetNotes.map((note) => (
+                    <p key={note} title={note} className="mt-1 line-clamp-2 text-[var(--ui-text)]">
+                      {note}
+                    </p>
+                  ))}
                 </td>
               </tr>
             );

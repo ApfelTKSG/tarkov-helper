@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { objectiveSummary } from '../src/domain/objective-summary.ts';
+import { objectiveSummary, objectiveTargetNote } from '../src/domain/objective-summary.ts';
 
 const manifest = JSON.parse(
   readFileSync(new URL('../public/game-data/manifest.json', import.meta.url)),
@@ -55,4 +55,35 @@ test('missing metadata never invents a target, and alternatives and counts are p
     ),
     '回収する',
   );
+});
+
+test('omitted named kill targets are exposed without repeating the instruction or categories', () => {
+  const objective = snapshot.tasks.find((t) => t.englishName === 'Stick to It').objectives[0];
+  assert.equal(objectiveTargetNote(objective), 'Big Pipe・Birdeye・Knightも対象');
+  assert.equal(objectiveSummary(objective, snapshot), objective.description);
+  assert.equal(
+    objectiveTargetNote({ ...objective, targetNames: ['ローグ', 'Knight', 'Knight'] }),
+    'Knightも対象',
+  );
+  assert.equal(
+    objectiveTargetNote({
+      type: 'shoot',
+      description: 'CustomsでScavをAKS-74Uで倒す',
+      targetNames: ['Scav', 'Scavs', '狙撃手'],
+    }),
+    undefined,
+  );
+  assert.equal(
+    objectiveTargetNote({
+      type: 'shoot',
+      description: 'いずれかのボスをヘッドショットで倒す',
+      targetNames: ['Knight', 'Killa'],
+    }),
+    undefined,
+  );
+  assert.equal(
+    objectiveTargetNote({ type: 'shoot', description: 'Knightを倒す', targetNames: ['Knight'] }),
+    undefined,
+  );
+  assert.equal(objectiveTargetNote({ type: 'shoot', description: '敵を倒す' }), undefined);
 });

@@ -24,3 +24,37 @@ export function objectiveSummary(objective: Objective, snapshot: GameSnapshot): 
   if (!names.length || names.some((name) => !name)) return objective.description;
   return `${names.join(' / ')}${(objective.count ?? 1) > 1 ? ` × ${objective.count}` : ''}`;
 }
+
+/** Expand omitted named targets without repeating broad API categories or dropping conditions. */
+export function objectiveTargetNote(objective: Objective): string | undefined {
+  if (objective.type !== 'shoot') return;
+  // Generic objectives already describe the category; enumerating every boss/Scav alias is noisy.
+  if (/any\s+(?:boss|target)|いずれかのボス|任意のボス/i.test(objective.description)) return;
+  const genericTargets = new Set([
+    'scav',
+    'scavs',
+    '狙撃手',
+    '任意の目標',
+    '任意のpmc',
+    'pmc',
+    'pmc operatives',
+    'any pmc operatives',
+  ]);
+  const normalize = (text: string) =>
+    text
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/rogues?/g, 'ローグ')
+      .replace(/raiders?/g, 'レイダー')
+      .replace(/\s+/g, '');
+  const description = normalize(objective.description);
+  const missing = [...new Set(objective.targetNames ?? [])].filter(
+    (name) =>
+      name.trim() &&
+      !genericTargets.has(name.toLowerCase()) &&
+      !description.includes(normalize(name)) &&
+      !(description.includes('goons') && ['Big Pipe', 'Birdeye', 'Knight'].includes(name)),
+  );
+  if (!missing.length) return;
+  return `${missing.join('・')}も対象`;
+}
