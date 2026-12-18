@@ -35,11 +35,14 @@ export default function MapTaskSelectionTable({
             <th scope="col" className="w-11 py-2 text-center font-normal">
               選択
             </th>
-            <th scope="col" className="w-[42%] px-2 py-2 font-normal">
+            <th scope="col" className="w-[38%] px-2 py-2 font-normal">
               タスク
             </th>
             <th scope="col" className="px-2 py-2 font-normal">
               今回の目標
+            </th>
+            <th scope="col" className="w-14 py-2 font-normal">
+              <span className="sr-only">詳細</span>
             </th>
           </tr>
         </thead>
@@ -106,18 +109,6 @@ export default function MapTaskSelectionTable({
                   <span className="text-xs text-[var(--ui-muted)]">
                     {snapshot.traders.find((trader) => trader.id === task.trader)?.name}
                   </span>
-                  <button
-                    type="button"
-                    aria-label={`${task.name} の詳細`}
-                    aria-haspopup="dialog"
-                    className="ui-control mt-1 block min-h-11 px-3 text-xs"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onDetails(task.id);
-                    }}
-                  >
-                    詳細
-                  </button>
                 </td>
                 <td className="px-2 py-3 align-top text-xs leading-5 break-words text-[var(--ui-muted)]">
                   <p className="line-clamp-3" title={summary}>
@@ -129,12 +120,26 @@ export default function MapTaskSelectionTable({
                     </p>
                   ))}
                 </td>
+                <td className="px-1 py-2 align-middle">
+                  <button
+                    type="button"
+                    aria-label={`${task.name} の詳細`}
+                    aria-haspopup="dialog"
+                    className="ui-control min-h-11 w-12 px-2 text-xs"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onDetails(task.id);
+                    }}
+                  >
+                    詳細
+                  </button>
+                </td>
               </tr>
             );
           })}
           {!tasks.length && (
             <tr>
-              <td colSpan={3} className="px-3 py-6 text-sm text-[var(--ui-muted)]">
+              <td colSpan={4} className="px-3 py-6 text-sm text-[var(--ui-muted)]">
                 該当する進行可能なタスクはありません。
               </td>
             </tr>
