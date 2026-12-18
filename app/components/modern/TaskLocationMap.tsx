@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { GameSnapshot, GameTask, Objective } from '@/src/domain/game';
 import { taskPins, taskAreas } from '@/src/domain/task-pins';
 import { taskMaps, mapImage } from '@/src/domain/task-maps';
@@ -8,6 +8,7 @@ import MapViewport from './MapViewport';
 import MapFloorControls from './MapFloorControls';
 import MapTaskSelectionTable from './MapTaskSelectionTable';
 import MapPinPopup from './MapPinPopup';
+import TaskPinConnections from './TaskPinConnections';
 import { objectivePopupDetails } from '@/src/domain/objective-popup';
 import { isTransitObjective } from '@/src/domain/objective-map-locations';
 import { layoutMapPins, mapPinSizes, type MapPinSize } from '@/src/domain/map-viewport';
@@ -60,6 +61,12 @@ export default function TaskLocationMap({
   onPinSizeChange: (size: MapPinSize) => void;
 }) {
   const [activeObjective, setActiveObjective] = useState('');
+  const section = useRef<HTMLElement>(null);
+  const [hoveredTask, setHoveredTask] = useState('');
+  const [focusedTask, setFocusedTask] = useState('');
+  const [touchTask, setTouchTask] = useState('');
+  const highlightedTask = hoveredTask || touchTask || focusedTask;
+  const connectedTask = selectedIds.includes(highlightedTask) ? highlightedTask : '';
   const [popupPin, setPopupPin] = useState<{ key: string; left: number; top: number } | null>(null);
   const map = taskMaps[mapId];
   const [chosenLayer, setChosenLayer] = useState('');
@@ -84,17 +91,21 @@ export default function TaskLocationMap({
     .find(({ task, objective }) => objectiveKey(task, objective) === activeObjective);
   const itemName = (id: string) => snapshot.items[id]?.name ?? `名称不明（${id}）`;
   const names = (ids: string[]) => ids.map(itemName).join(' / ');
-  const toggle = (id: string) =>
+  const toggle = (id: string) => {
+    if (id === touchTask && selectedIds.includes(id)) setTouchTask('');
     onSelectionChange(
       selectedIds.includes(id) ? selectedIds.filter((entry) => entry !== id) : [...selectedIds, id],
     );
+  };
   const selectObjective = (task: GameTask, objective: Objective) => {
     setActiveObjective(objectiveKey(task, objective));
     setPopupPin(null);
+    setTouchTask('');
   };
 
   return (
     <section
+      ref={section}
       aria-label={`${mapName} のタスク地図`}
       className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded border border-[var(--ui-line)] p-3 [overflow-anchor:none] lg:overflow-hidden"
     >
@@ -120,18 +131,25 @@ export default function TaskLocationMap({
                 onSelectionChange([]);
                 setActiveObjective('');
                 setPopupPin(null);
+                setTouchTask('');
               }}
             >
               選択を解除
             </button>
           </div>
-          <div className="min-h-0 max-h-[65dvh] flex-1 space-y-3 overflow-y-auto overscroll-contain [overflow-anchor:none] [scrollbar-gutter:stable] lg:max-h-none">
+          <div
+            data-task-scroll
+            className="min-h-0 max-h-[65dvh] flex-1 space-y-3 overflow-y-auto overscroll-contain [overflow-anchor:none] [scrollbar-gutter:stable] lg:max-h-none"
+          >
             <MapTaskSelectionTable
               tasks={tasks}
               snapshot={snapshot}
               mapId={mapId}
               selectedIds={selectedIds}
               onToggle={toggle}
+              highlightedTask={highlightedTask}
+              onHover={setHoveredTask}
+              onFocusTask={setFocusedTask}
             />
             {selectedTasks.some((selected) => !tasks.some((task) => task.id === selected.id)) && (
               <p className="text-xs text-slate-400">
@@ -280,7 +298,10 @@ export default function TaskLocationMap({
                   image={image}
                   backgroundImage={backgroundImage}
                   name={mapName}
-                  onMapInteraction={() => setPopupPin(null)}
+                  onMapInteraction={() => {
+                    setPopupPin(null);
+                    setTouchTask('');
+                  }}
                   attribution={
                     <>
                       地図 ©{' '}
@@ -317,6 +338,7 @@ export default function TaskLocationMap({
                         onChange={(id) => {
                           setChosenLayer(id);
                           setPopupPin(null);
+                          setTouchTask('');
                         }}
                       />
                     )
@@ -438,8 +460,21 @@ export default function TaskLocationMap({
                                       popupPin.left === left &&
                                       popupPin.top === top
                                     }
-                                    className="grid shrink-0 place-items-center rounded-full border border-neutral-200/85 bg-neutral-950/90 font-bold text-white aria-pressed:border-white aria-pressed:text-white aria-pressed:ring-1 aria-pressed:ring-white/80"
+                                    className="grid shrink-0 place-items-center rounded-full border border-neutral-200/85 bg-neutral-950/90 font-bold text-white aria-pressed:border-white aria-pressed:text-white aria-pressed:ring-1 aria-pressed:ring-white/80 data-[task-highlighted=true]:border-white data-[task-highlighted=true]:ring-1 data-[task-highlighted=true]:ring-white/80"
                                     data-map-layer={onLayer ? 'current' : 'other'}
+                                    data-task-pin={task.id}
+                                    data-task-highlighted={highlightedTask === task.id}
+                                    onPointerEnter={(event) => {
+                                      if (event.pointerType !== 'touch') setHoveredTask(task.id);
+                                    }}
+                                    onPointerLeave={(event) => {
+                                      if (event.pointerType !== 'touch') setHoveredTask('');
+                                    }}
+                                    onFocus={(event) => {
+                                      if (event.currentTarget.matches(':focus-visible'))
+                                        setFocusedTask(task.id);
+                                    }}
+                                    onBlur={() => setFocusedTask('')}
                                     style={{
                                       width: pinSize,
                                       height: pinSize,
@@ -457,7 +492,17 @@ export default function TaskLocationMap({
                                               ? 14
                                               : 18,
                                     }}
-                                    onPointerDown={(event) => event.stopPropagation()}
+                                    onPointerDown={(event) => {
+                                      event.stopPropagation();
+                                      if (event.pointerType === 'touch') {
+                                        setHoveredTask('');
+                                        setFocusedTask('');
+                                      }
+                                      setTouchTask(event.pointerType === 'touch' ? task.id : '');
+                                    }}
+                                    onPointerCancel={(event) => {
+                                      if (event.pointerType === 'touch') setTouchTask('');
+                                    }}
                                     onClick={() => {
                                       if (
                                         popupPin?.key === key &&
@@ -466,6 +511,7 @@ export default function TaskLocationMap({
                                       ) {
                                         setPopupPin(null);
                                         setActiveObjective('');
+                                        setTouchTask('');
                                       } else {
                                         setActiveObjective(key);
                                         setPopupPin({ key, left, top });
@@ -491,7 +537,10 @@ export default function TaskLocationMap({
                               mapId,
                             )}
                             taskName={active.task.name}
-                            onClose={() => setPopupPin(null)}
+                            onClose={() => {
+                              setPopupPin(null);
+                              setTouchTask('');
+                            }}
                           />
                         )}
                       </>
@@ -507,6 +556,7 @@ export default function TaskLocationMap({
           </div>
         </div>
       </div>
+      <TaskPinConnections root={section} taskId={connectedTask} />
     </section>
   );
 }

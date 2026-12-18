@@ -9,12 +9,18 @@ export default function MapTaskSelectionTable({
   mapId,
   selectedIds,
   onToggle,
+  highlightedTask,
+  onHover,
+  onFocusTask,
 }: {
   tasks: GameTask[];
   snapshot: GameSnapshot;
   mapId: string;
   selectedIds: string[];
   onToggle: (id: string) => void;
+  highlightedTask: string;
+  onHover: (id: string) => void;
+  onFocusTask: (id: string) => void;
 }) {
   return (
     <div className="border-y border-[var(--ui-line)]">
@@ -56,8 +62,22 @@ export default function MapTaskSelectionTable({
             return (
               <tr
                 key={task.id}
+                data-task-row={task.id}
+                data-task-highlighted={highlightedTask === task.id}
+                onPointerEnter={(event) => {
+                  if (event.pointerType !== 'touch') onHover(task.id);
+                }}
+                onPointerLeave={(event) => {
+                  if (event.pointerType !== 'touch') onHover('');
+                }}
+                onFocusCapture={(event) => {
+                  if (event.target.matches(':focus-visible')) onFocusTask(task.id);
+                }}
+                onBlurCapture={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) onFocusTask('');
+                }}
                 onClick={() => onToggle(task.id)}
-                className={`cursor-pointer ${
+                className={`cursor-pointer data-[task-highlighted=true]:outline data-[task-highlighted=true]:outline-1 data-[task-highlighted=true]:-outline-offset-1 data-[task-highlighted=true]:outline-white/60 ${
                   selectedIds.includes(task.id)
                     ? 'bg-[var(--ui-raised)]'
                     : 'hover:bg-[var(--ui-surface)]'
