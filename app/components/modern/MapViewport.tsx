@@ -40,11 +40,14 @@ export default function MapViewport({
   const pointers = useRef(new Map<number, MapPoint>());
   const [size, setSize] = useState<MapSize>({ width: 800, height: 533 });
   const [view, setView] = useState(initialMapView);
-  const [ratio, setRatio] = useState(1.5);
-  const [imageFailed, setImageFailed] = useState(false);
-  const failImage = useCallback(() => setImageFailed(true), []);
-  const [svgReady, setSvgReady] = useState(false);
-  const aspectRatio = image.kind === 'tiles' ? image.aspectRatio : ratio;
+  const imageId =
+    image.kind === 'svg' ? `${image.src}#${image.svgLayer ?? ''}` : (image.tiles[0]?.src ?? '');
+  const [failedImage, setFailedImage] = useState<string>();
+  const [loadedSvg, setLoadedSvg] = useState<string>();
+  const imageFailed = failedImage === imageId;
+  const failImage = useCallback(() => setFailedImage(imageId), [imageId]);
+  const svgReady = loadedSvg === imageId;
+  const aspectRatio = image.aspectRatio;
   const fit = fitMapImage(size, aspectRatio);
   const frame = mapFrame(view, fit);
   const zoom = (factor: number) => {
@@ -106,8 +109,8 @@ export default function MapViewport({
           <button
             className="ui-control ml-2 min-h-11"
             onClick={() => {
-              setImageFailed(false);
-              setView(initialMapView);
+              setFailedImage(undefined);
+              setLoadedSvg(undefined);
             }}
           >
             再読み込み
@@ -207,18 +210,14 @@ export default function MapViewport({
                   </div>
                 )}
                 {image.kind === 'tiles' ? (
-                  <MapTiles image={image} name={name} onError={() => setImageFailed(true)} />
+                  <MapTiles key={imageId} image={image} name={name} onError={failImage} />
                 ) : (
                   <div className="absolute inset-0">
                     <MapSvg
+                      key={imageId}
                       image={image}
                       name={name}
-                      onLoad={(event) => {
-                        setSvgReady(true);
-                        const img = event.currentTarget;
-                        if (img.naturalWidth && img.naturalHeight)
-                          setRatio(img.naturalWidth / img.naturalHeight);
-                      }}
+                      onLoad={() => setLoadedSvg(imageId)}
                       onError={failImage}
                     />
                   </div>

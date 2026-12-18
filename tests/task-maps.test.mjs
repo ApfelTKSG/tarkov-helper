@@ -21,6 +21,19 @@ const objective = (map, y) => ({
   zones: [{ map, position: { x: map === lab ? -200 : 0, z: map === lab ? -300 : 0, y } }],
 });
 
+test('floor images share the same coordinate canvas across SVG and tile sources', () => {
+  for (const map of Object.values(taskMaps)) {
+    const ratio = mapImage(map).aspectRatio;
+    assert.ok(Number.isFinite(ratio) && ratio > 0, map.name);
+    for (const layer of map.layers ?? []) {
+      assert.ok(
+        Math.abs(mapImage(map, layer.id).aspectRatio - ratio) < 1e-12,
+        `${map.name}: ${layer.name}`,
+      );
+    }
+  }
+});
+
 test('every selectable map in all game modes has a map source and bounded projection', () => {
   const manifest = JSON.parse(
     readFileSync(new URL('../public/game-data/manifest.json', import.meta.url)),

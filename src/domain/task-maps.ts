@@ -114,7 +114,13 @@ export function positionOnLayer(position: WorldPosition, layer: TaskMapLayer) {
 }
 
 export type MapImage =
-  | { kind: 'svg'; src: string; svgLayer?: string; backgroundLayers?: string[] }
+  | {
+      kind: 'svg';
+      src: string;
+      aspectRatio: number;
+      svgLayer?: string;
+      backgroundLayers?: string[];
+    }
   | {
       kind: 'tiles';
       aspectRatio: number;
@@ -125,10 +131,12 @@ export function mapImage(map: TaskMap, layerId?: string): MapImage {
   const layer = map.layers?.find((layer) => layer.id === (layerId ?? map.defaultLayer));
   const source = layer?.source ?? map.source;
   const transform = layer?.transform ?? map.transform;
+  const plane = mapPlane(map);
   if (!transform)
     return {
       kind: 'svg',
       src: source,
+      aspectRatio: (plane.right - plane.left) / (plane.bottom - plane.top),
       ...(layer?.svgLayer
         ? {
             svgLayer: layer.svgLayer,
@@ -142,7 +150,6 @@ export function mapImage(map: TaskMap, layerId?: string): MapImage {
           }
         : {}),
     };
-  const plane = mapPlane(map);
   const [scaleX, offsetX, scaleY, offsetY] = transform;
   const zoom = layer?.zoom ?? map.zoom ?? 2;
   const scale = 2 ** zoom;

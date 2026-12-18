@@ -12,27 +12,25 @@ import { objectiveSummary } from '@/src/domain/objective-summary';
 import { isTransitObjective } from '@/src/domain/objective-map-locations';
 import { layoutMapPins, mapPinSizes, type MapPinSize } from '@/src/domain/map-viewport';
 
-const markerStyles: Partial<Record<string, { label: string; symbol: string; color: string }>> = {
-  findQuestItem: { label: '回収', symbol: '↓', color: 'border-emerald-300 text-emerald-200' },
-  findItem: { label: '回収', symbol: '↓', color: 'border-emerald-300 text-emerald-200' },
-  plantItem: { label: '設置', symbol: '◇', color: 'border-amber-300 text-amber-200' },
-  plantQuestItem: { label: '設置', symbol: '◇', color: 'border-amber-300 text-amber-200' },
-  mark: { label: 'マーク', symbol: '◇', color: 'border-amber-300 text-amber-200' },
-  visit: { label: '訪問', symbol: '◎', color: 'border-sky-300 text-sky-200' },
-  experience: { label: '訪問', symbol: '◎', color: 'border-sky-300 text-sky-200' },
-  shoot: { label: 'エリア内で撃破', symbol: '＋', color: 'border-rose-300 text-rose-200' },
-  extract: { label: '生還', symbol: '↗', color: 'border-slate-300 text-slate-100' },
-  giveItem: { label: '引き渡し', symbol: '→', color: 'border-slate-300 text-slate-100' },
-  giveQuestItem: { label: '引き渡し', symbol: '→', color: 'border-slate-300 text-slate-100' },
+const markerStyles: Partial<Record<string, { label: string; symbol: string }>> = {
+  findQuestItem: { label: '回収', symbol: '↓' },
+  findItem: { label: '回収', symbol: '↓' },
+  plantItem: { label: '設置', symbol: '◇' },
+  plantQuestItem: { label: '設置', symbol: '◇' },
+  mark: { label: 'マーク', symbol: '◇' },
+  visit: { label: '訪問', symbol: '◎' },
+  experience: { label: '訪問', symbol: '◎' },
+  shoot: { label: 'エリア内で撃破', symbol: '＋' },
+  extract: { label: '生還', symbol: '↗' },
+  giveItem: { label: '引き渡し', symbol: '→' },
+  giveQuestItem: { label: '引き渡し', symbol: '→' },
 };
 function markerStyle(objective: Objective) {
-  if (isTransitObjective(objective))
-    return { label: 'トランジット', symbol: '⇢', color: 'border-sky-300 text-sky-200' };
+  if (isTransitObjective(objective)) return { label: 'トランジット', symbol: '⇢' };
   return (
     markerStyles[objective.type] ?? {
       label: '目標',
       symbol: '•',
-      color: 'border-sky-300 text-sky-200',
     }
   );
 }
@@ -278,7 +276,7 @@ export default function TaskLocationMap({
             {map && image ? (
               <>
                 <MapViewport
-                  key={`${mapId}:${layerId ?? 'all'}`}
+                  key={mapId}
                   image={image}
                   backgroundImage={backgroundImage}
                   name={mapName}
@@ -378,13 +376,13 @@ export default function TaskLocationMap({
                                   .join(' ')}
                                 fill={
                                   activeObjective === objectiveKey(task, objective)
-                                    ? 'rgba(204,186,141,0.24)'
-                                    : 'rgba(251,113,133,0.14)'
+                                    ? 'rgba(255,255,255,0.16)'
+                                    : 'rgba(212,212,212,0.08)'
                                 }
                                 stroke={
                                   activeObjective === objectiveKey(task, objective)
-                                    ? '#ccba8d'
-                                    : '#fb7185'
+                                    ? 'rgba(255,255,255,0.8)'
+                                    : 'rgba(212,212,212,0.45)'
                                 }
                                 strokeWidth="2"
                                 vectorEffect="non-scaling-stroke"
@@ -400,7 +398,7 @@ export default function TaskLocationMap({
                           <span
                             key={index}
                             aria-hidden="true"
-                            className="pointer-events-none absolute size-1 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black bg-white"
+                            className="pointer-events-none absolute size-1 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/50 bg-white/45"
                             style={{
                               left: `${(view.x + (pin.left / 100) * view.width) * 100}%`,
                               top: `${(view.y + (pin.top / 100) * view.height) * 100}%`,
@@ -436,7 +434,7 @@ export default function TaskLocationMap({
                                       popupPin.left === left &&
                                       popupPin.top === top
                                     }
-                                    className={`grid shrink-0 place-items-center rounded-full border bg-slate-950 font-bold aria-pressed:ring-2 aria-pressed:ring-[var(--ui-accent)] ${style.color}`}
+                                    className="grid shrink-0 place-items-center rounded-full border border-neutral-300/50 bg-neutral-950/60 font-bold text-neutral-200/80 opacity-70 hover:opacity-100 aria-pressed:border-white aria-pressed:text-white aria-pressed:opacity-100 aria-pressed:ring-1 aria-pressed:ring-white/80"
                                     style={{
                                       width: pinSize,
                                       height: pinSize,
