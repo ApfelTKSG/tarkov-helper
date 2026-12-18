@@ -44,6 +44,8 @@ export default function TaskLocationMap({
   selectedTasks,
   selectedIds,
   onSelectionChange,
+  onComplete,
+  completionDisabled,
   snapshot,
   query,
   onQueryChange,
@@ -55,6 +57,8 @@ export default function TaskLocationMap({
   selectedTasks: GameTask[];
   selectedIds: string[];
   onSelectionChange: (ids: string[]) => void;
+  onComplete: (task: GameTask) => boolean;
+  completionDisabled: boolean;
   snapshot: GameSnapshot;
   query: string;
   onQueryChange: (query: string) => void;
@@ -107,6 +111,10 @@ export default function TaskLocationMap({
           task={detailTask}
           snapshot={snapshot}
           mapId={mapId}
+          onComplete={() => {
+            if (onComplete(detailTask)) setDetailTaskId('');
+          }}
+          completionDisabled={completionDisabled}
           onClose={() => setDetailTaskId('')}
         />
       )}
@@ -149,6 +157,8 @@ export default function TaskLocationMap({
               selectedIds={selectedIds}
               onToggle={toggle}
               onDetails={setDetailTaskId}
+              onComplete={onComplete}
+              completionDisabled={completionDisabled}
               highlightedTask={highlightedTask}
               onHover={setHoveredTask}
               onFocusTask={setFocusedTask}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useGame } from '@/app/context/GameContext';
@@ -11,11 +11,24 @@ import { actionableMapTasks } from '@/src/domain/map-task-counts';
 import { matchesTask } from '@/src/domain/task-view';
 import TaskLocationMap from './TaskLocationMap';
 import MapOverview from './MapOverview';
+import Toast from './Toast';
+import { changeTaskState, toggleTaskCompletion } from '@/src/domain/task-reputation';
+import type { GameTask } from '@/src/domain/game';
 import type { MapPinSize } from '@/src/domain/map-viewport';
 
 export default function MapTasks() {
   const searchParams = useSearchParams();
-  const { snapshot, profile, availability } = useGame();
+  const { snapshot, profile, availability, edit, storageError } = useGame();
+  const [completion, setCompletion] = useState<{
+    id: number;
+    profileId: string;
+    mapId: string;
+    task: GameTask;
+    beforeIds: string[];
+    wasFavorite: boolean;
+  } | null>(null);
+  const toastId = useRef(0);
+  const closeToast = useCallback(() => setCompletion(null), []);
   const [pinSize, setPinSize] = useState<MapPinSize>(24);
   const [query, setQuery] = useState('');
   const [mapSelections, setMapSelections] = useState<Record<string, string[]>>({});
@@ -39,7 +52,33 @@ export default function MapTasks() {
   );
   const tasks = mapTasks.filter((task) => matchesTask(task, query, snapshot));
   const selectionKey = `${profile.id}:${map}`;
-  const selectedIds = mapSelections[selectionKey] ?? [];
+  const selectedIds = (mapSelections[selectionKey] ?? []).filter((id) =>
+    mapTasks.some((task) => task.id === id),
+  );
+  const markComplete = (task: GameTask) => {
+    if (!mapTasks.some((entry) => entry.id === task.id) || storageError) return false;
+    let wasFavorite = false;
+    if (
+      !edit((current) => {
+        wasFavorite = current.favorites.includes(task.id);
+        return changeTaskState(current, task, 'complete');
+      })
+    )
+      return false;
+    setCompletion({
+      id: ++toastId.current,
+      profileId: profile.id,
+      mapId: map,
+      task,
+      beforeIds: mapTasks.map((entry) => entry.id),
+      wasFavorite,
+    });
+    return true;
+  };
+  const notice =
+    completion?.profileId === profile.id && completion.mapId === map ? completion : null;
+  const unlocked = notice ? mapTasks.filter((task) => !notice.beforeIds.includes(task.id)) : [];
+  const hiddenUnlocked = unlocked.some((task) => !matchesTask(task, query, snapshot));
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
@@ -57,6 +96,8 @@ export default function MapTasks() {
         tasks={tasks}
         selectedTasks={mapTasks.filter((task) => selectedIds.includes(task.id))}
         selectedIds={selectedIds}
+        onComplete={markComplete}
+        completionDisabled={!!storageError}
         onSelectionChange={(ids) =>
           setMapSelections((current) => ({ ...current, [selectionKey]: ids }))
         }
@@ -66,6 +107,32 @@ export default function MapTasks() {
         query={query}
         onQueryChange={setQuery}
       />
+      {notice && (
+        <Toast
+          key={notice.id}
+          message={`${notice.task.name}を完了しました。${unlocked.length ? `このマップで新たに${unlocked.length}件進行可能です。${hiddenUnlocked ? '検索を解除すると確認できます。' : ''}` : '一覧を更新しました。'}`}
+          onClose={closeToast}
+          action={
+            profile.tasks[notice.task.id] === 'complete'
+              ? {
+                  label: '取り消す',
+                  onClick: () => {
+                    if (
+                      edit((current) => {
+                        if (current.tasks[notice.task.id] !== 'complete') return current;
+                        const restored = toggleTaskCompletion(current, notice.task);
+                        return notice.wasFavorite && !restored.favorites.includes(notice.task.id)
+                          ? { ...restored, favorites: [...restored.favorites, notice.task.id] }
+                          : restored;
+                      })
+                    )
+                      closeToast();
+                  },
+                }
+              : undefined
+          }
+        />
+      )}
     </div>
   );
 }

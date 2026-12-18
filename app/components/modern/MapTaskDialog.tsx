@@ -8,11 +8,15 @@ export default function MapTaskDialog({
   snapshot,
   mapId,
   onClose,
+  onComplete,
+  completionDisabled,
 }: {
   task: GameTask;
   snapshot: GameSnapshot;
   mapId: string;
   onClose: () => void;
+  onComplete: () => void;
+  completionDisabled: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -63,6 +67,14 @@ export default function MapTaskDialog({
           閉じる
         </button>
       </header>
+      <button
+        type="button"
+        className="ui-control mb-2 min-h-11 text-sm text-emerald-300"
+        disabled={completionDisabled}
+        onClick={onComplete}
+      >
+        タスク全体を完了として記録
+      </button>
       <nav aria-label="タスクのWiki" className="mb-3 flex flex-wrap gap-4 text-sm">
         {task.wikiLink && (
           <a

@@ -10,6 +10,8 @@ export default function MapTaskSelectionTable({
   selectedIds,
   onToggle,
   onDetails,
+  onComplete,
+  completionDisabled,
   highlightedTask,
   onHover,
   onFocusTask,
@@ -20,6 +22,8 @@ export default function MapTaskSelectionTable({
   selectedIds: string[];
   onToggle: (id: string) => void;
   onDetails: (id: string) => void;
+  onComplete: (task: GameTask) => void;
+  completionDisabled: boolean;
   highlightedTask: string;
   onHover: (id: string) => void;
   onFocusTask: (id: string) => void;
@@ -35,14 +39,14 @@ export default function MapTaskSelectionTable({
             <th scope="col" className="w-11 py-2 text-center font-normal">
               選択
             </th>
-            <th scope="col" className="w-[38%] px-2 py-2 font-normal">
+            <th scope="col" className="w-[32%] px-2 py-2 font-normal">
               タスク
             </th>
             <th scope="col" className="px-2 py-2 font-normal">
               今回の目標
             </th>
-            <th scope="col" className="w-14 py-2 font-normal">
-              <span className="sr-only">詳細</span>
+            <th scope="col" className="w-24 py-2 font-normal">
+              <span className="sr-only">操作</span>
             </th>
           </tr>
         </thead>
@@ -121,18 +125,33 @@ export default function MapTaskSelectionTable({
                   ))}
                 </td>
                 <td className="px-1 py-2 align-middle">
-                  <button
-                    type="button"
-                    aria-label={`${task.name} の詳細`}
-                    aria-haspopup="dialog"
-                    className="ui-control min-h-11 w-12 px-2 text-xs"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onDetails(task.id);
-                    }}
-                  >
-                    詳細
-                  </button>
+                  <div className="flex items-center justify-end gap-1">
+                    <button
+                      type="button"
+                      aria-label={`${task.name} の詳細`}
+                      aria-haspopup="dialog"
+                      className="ui-control min-h-11 w-11 shrink-0 px-1 text-xs"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onDetails(task.id);
+                      }}
+                    >
+                      詳細
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`${task.name} を完了として記録`}
+                      title="タスク全体を完了として記録"
+                      disabled={completionDisabled}
+                      className="ui-control min-h-11 w-11 shrink-0 px-1 text-xs text-emerald-300"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onComplete(task);
+                      }}
+                    >
+                      完了
+                    </button>
+                  </div>
                 </td>
               </tr>
             );
