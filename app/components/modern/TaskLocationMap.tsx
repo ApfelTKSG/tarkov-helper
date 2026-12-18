@@ -13,15 +13,15 @@ import { isTransitObjective } from '@/src/domain/objective-map-locations';
 import { layoutMapPins, mapPinSizes, type MapPinSize } from '@/src/domain/map-viewport';
 
 const markerStyles: Partial<Record<string, { label: string; symbol: string }>> = {
-  findQuestItem: { label: '回収', symbol: '↓' },
-  findItem: { label: '回収', symbol: '↓' },
-  plantItem: { label: '設置', symbol: '◇' },
-  plantQuestItem: { label: '設置', symbol: '◇' },
-  mark: { label: 'マーク', symbol: '◇' },
+  findQuestItem: { label: '回収', symbol: '↑' },
+  findItem: { label: '回収', symbol: '↑' },
+  plantItem: { label: '設置', symbol: '↓' },
+  plantQuestItem: { label: '設置', symbol: '↓' },
+  mark: { label: 'マーク', symbol: '↓' },
   visit: { label: '訪問', symbol: '◎' },
   experience: { label: '訪問', symbol: '◎' },
-  shoot: { label: 'エリア内で撃破', symbol: '＋' },
-  extract: { label: '生還', symbol: '↗' },
+  shoot: { label: 'エリア内で撃破', symbol: '×' },
+  extract: { label: '生還', symbol: 'EXIT' },
   giveItem: { label: '引き渡し', symbol: '→' },
   giveQuestItem: { label: '引き渡し', symbol: '→' },
 };
@@ -30,7 +30,7 @@ function markerStyle(objective: Objective) {
   return (
     markerStyles[objective.type] ?? {
       label: '目標',
-      symbol: '•',
+      symbol: '◎',
     }
   );
 }
@@ -444,7 +444,18 @@ export default function TaskLocationMap({
                                       width: pinSize,
                                       height: pinSize,
                                       opacity: onLayer ? 1 : 0.55,
-                                      fontSize: pinSize === 24 ? 12 : pinSize === 32 ? 14 : 18,
+                                      fontSize:
+                                        style.symbol === 'EXIT'
+                                          ? pinSize === 24
+                                            ? 7
+                                            : pinSize === 32
+                                              ? 9
+                                              : 12
+                                          : pinSize === 24
+                                            ? 12
+                                            : pinSize === 32
+                                              ? 14
+                                              : 18,
                                     }}
                                     onPointerDown={(event) => event.stopPropagation()}
                                     onClick={() => {
