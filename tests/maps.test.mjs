@@ -4,6 +4,19 @@ import { taskMapIds, visibleMap } from '../src/domain/maps.ts';
 import { createProfile } from '../src/domain/profiles.ts';
 import { taskPins } from '../src/domain/task-pins.ts';
 
+test('map-wide elimination objectives stay unpinned, while location objectives in the same task still do', () => {
+  const map = '56f40101d2720b2a4d8b45d6';
+  const position = { x: 180.8072, y: 6.7378, z: 150.0781 };
+  const objectives = [
+    { id: 'kill-zone', type: 'shoot', zones: [{ map, position }] },
+    { id: 'kill-location', type: 'shoot', possibleLocations: [{ map, positions: [position] }] },
+    { id: 'visit', type: 'visit', zones: [{ map, position }] },
+    { id: 'pickup', type: 'findQuestItem', possibleLocations: [{ map, positions: [position] }] },
+  ];
+  assert.deepEqual(taskPins(objectives, map).map(({ objective }) => objective.id), ['visit', 'pickup']);
+  assert.equal(objectives.length, 4);
+});
+
 test('Golden Swag places pickup and planting on Customs and leaves handing in unpinned', () => {
   const map = '56f40101d2720b2a4d8b45d6';
   const pickup = { x: 180.8072, y: 6.7378, z: 150.0781 };

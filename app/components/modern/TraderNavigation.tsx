@@ -17,7 +17,7 @@ export default function TraderNavigation({
   return (
     <nav aria-label="トレーダー" className="flex gap-1 overflow-x-auto text-xs">
       <Link
-        href="/"
+        href="/tasks"
         aria-label="全トレーダー"
         title="全トレーダー"
         aria-current={allSelected ? 'page' : undefined}

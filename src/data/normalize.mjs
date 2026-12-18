@@ -187,6 +187,17 @@ export function normalizeMode(mode, feeds, seasonId = null) {
     name: map.name,
     englishName: english.maps.get(map.id)?.name ?? map.name,
     normalizedName: map.normalizedName,
+    ...(map.transits && {
+      transits: map.transits.map(({ id, map, position }) => ({ id, map, position })),
+    }),
+    ...(map.extracts && {
+      extracts: map.extracts.map(({ id, name, faction, position }) => ({
+        id,
+        name,
+        faction,
+        position,
+      })),
+    }),
   }));
   const wantedItems = new Set();
   const include = (id) => {

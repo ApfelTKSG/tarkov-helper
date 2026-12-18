@@ -1,0 +1,358 @@
+[
+  {
+    "id": "55f2d3fd4bdc2d5f408b4567",
+    "name": "Factory",
+    "bounds": [
+      [77, -64.5],
+      [-65.5, 67.4]
+    ],
+    "rotation": 90,
+    "source": "https://assets.tarkov.dev/maps/svg/Factory.svg",
+    "author": "Shebuka",
+    "authorLink": "https://github.com/the-hideout/tarkov-dev-svg-maps/"
+  },
+  {
+    "id": "56f40101d2720b2a4d8b45d6",
+    "name": "Customs",
+    "bounds": [
+      [698, -307],
+      [-372, 237]
+    ],
+    "rotation": 180,
+    "source": "https://assets.tarkov.dev/maps/svg/Customs.svg",
+    "author": "Shebuka",
+    "authorLink": "https://github.com/the-hideout/tarkov-dev-svg-maps/"
+  },
+  {
+    "id": "5704e3c2d2720bac5b8b4567",
+    "name": "Woods",
+    "bounds": [
+      [646, -914],
+      [-761, 442]
+    ],
+    "rotation": 180,
+    "source": "https://assets.tarkov.dev/maps/svg/Woods.svg",
+    "author": "Shebuka",
+    "authorLink": "https://github.com/the-hideout/tarkov-dev-svg-maps/"
+  },
+  {
+    "id": "5704e4dad2720bb55b8b4567",
+    "name": "Lighthouse",
+    "bounds": [
+      [515, -998],
+      [-545, 725]
+    ],
+    "rotation": 180,
+    "source": "https://assets.tarkov.dev/maps/svg/Lighthouse.svg",
+    "author": "Shebuka",
+    "authorLink": "https://github.com/the-hideout/tarkov-dev-svg-maps/"
+  },
+  {
+    "id": "5704e554d2720bac5b8b456e",
+    "name": "Shoreline",
+    "bounds": [
+      [504, -415],
+      [-1056, 618]
+    ],
+    "rotation": 180,
+    "source": "https://assets.tarkov.dev/maps/svg/Shoreline.svg",
+    "author": "Shebuka",
+    "authorLink": "https://github.com/the-hideout/tarkov-dev-svg-maps/"
+  },
+  {
+    "id": "5704e5fad2720bc05b8b4567",
+    "name": "Reserve",
+    "bounds": [
+      [289, -274],
+      [-303, 272]
+    ],
+    "rotation": 180,
+    "source": "https://assets.tarkov.dev/maps/svg/Reserve.svg",
+    "author": "Shebuka",
+    "authorLink": "https://github.com/the-hideout/tarkov-dev-svg-maps/"
+  },
+  {
+    "id": "5714dbc024597771384a510d",
+    "name": "Interchange",
+    "bounds": [
+      [598, -442],
+      [-433, 426]
+    ],
+    "rotation": 180,
+    "source": "https://assets.tarkov.dev/maps/svg/Interchange.svg",
+    "author": "Shebuka",
+    "authorLink": "https://github.com/the-hideout/tarkov-dev-svg-maps/"
+  },
+  {
+    "id": "5714dc692459777137212e12",
+    "name": "Streets of Tarkov",
+    "bounds": [
+      [323, -295],
+      [-280, 532]
+    ],
+    "rotation": 180,
+    "source": "https://assets.tarkov.dev/maps/svg/StreetsOfTarkov.svg",
+    "author": "Shebuka",
+    "authorLink": "https://github.com/the-hideout/tarkov-dev-svg-maps/"
+  },
+  {
+    "id": "5b0fc42d86f7744a585f9105",
+    "name": "The Lab",
+    "bounds": [
+      [-80, -477],
+      [-287, -193]
+    ],
+    "rotation": 270,
+    "source": "https://assets.tarkov.dev/maps/labs_v4/1st/{z}/{x}/{y}.png",
+    "author": "Tarkov.dev",
+    "authorLink": "https://tarkov.dev",
+    "transform": [0.575, 281.2, 0.575, 193.7],
+    "tileSize": 175,
+    "zoom": 2,
+    "layers": [
+      {
+        "id": "main",
+        "name": "First Level",
+        "source": "https://assets.tarkov.dev/maps/labs_v4/1st/{z}/{x}/{y}.png",
+        "extents": [
+          {
+            "height": [-0.9, 3]
+          }
+        ]
+      },
+      {
+        "id": "0",
+        "name": "Second Level",
+        "source": "https://assets.tarkov.dev/maps/labs_v4/2nd/{z}/{x}/{y}.png",
+        "extents": [
+          {
+            "height": [3, 10000],
+            "bounds": [
+              [
+                [-101, -422],
+                [-271, -270]
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "1",
+        "name": "Technical",
+        "source": "https://assets.tarkov.dev/maps/labs_v4/technical/{z}/{x}/{y}.png",
+        "extents": [
+          {
+            "height": [-10000, -0.9]
+          }
+        ]
+      }
+    ],
+    "defaultLayer": "main"
+  },
+  {
+    "id": "653e6760052c01c1c805532f",
+    "name": "Ground Zero",
+    "bounds": [
+      [249, -124],
+      [-99, 364]
+    ],
+    "rotation": 180,
+    "source": "https://assets.tarkov.dev/maps/svg/GroundZero.svg",
+    "author": "Shebuka",
+    "authorLink": "https://github.com/the-hideout/tarkov-dev-svg-maps/"
+  },
+  {
+    "id": "6733700029c367a3d40b02af",
+    "name": "The Labyrinth",
+    "bounds": [
+      [-52, -37],
+      [53, 76]
+    ],
+    "rotation": 270,
+    "source": "https://assets.tarkov.dev/maps/labyrinth/main/{z}/{x}/{y}.png",
+    "author": "Tarkov.dev",
+    "authorLink": "https://tarkov.dev",
+    "transform": [2.115, 85.5, 2.115, 128.0],
+    "tileSize": 256,
+    "zoom": 2
+  },
+  {
+    "id": "69af492a4819ea4ba10a69c5",
+    "name": "Icebreaker",
+    "bounds": [
+      [77, -64.5],
+      [-65.5, 67.4]
+    ],
+    "rotation": 180,
+    "source": "https://assets.tarkov.dev/maps/icebreaker/06_infirmary/{z}/{x}/{y}.png",
+    "author": "TarkovBOT.eu",
+    "authorLink": "https://tarkovbot.eu/",
+    "transform": [2.0, 125.0, 3.5, 91.0],
+    "tileSize": 256,
+    "zoom": 2,
+    "layers": [
+      {
+        "id": "0",
+        "name": "Infirmary",
+        "source": "https://assets.tarkov.dev/maps/icebreaker/06_infirmary/{z}/{x}/{y}.png",
+        "extents": [
+          {
+            "height": [18.92, 19.56]
+          }
+        ]
+      },
+      {
+        "id": "1",
+        "name": "Helipad",
+        "source": "https://assets.tarkov.dev/maps/icebreaker/07_helipad/{z}/{x}/{y}.png",
+        "extents": [
+          {
+            "height": [19.57, 22.1]
+          }
+        ]
+      },
+      {
+        "id": "2",
+        "name": "Gym/Canteen",
+        "source": "https://assets.tarkov.dev/maps/icebreaker/08_gym-canteen/{z}/{x}/{y}.png",
+        "extents": [
+          {
+            "height": [22.2, 25.2]
+          }
+        ]
+      },
+      {
+        "id": "3",
+        "name": "Accommodation (lower)",
+        "source": "https://assets.tarkov.dev/maps/icebreaker/09_accommodation_lower/{z}/{x}/{y}.png",
+        "extents": [
+          {
+            "height": [25.3, 28.2]
+          }
+        ]
+      },
+      {
+        "id": "4",
+        "name": "Accommodation (mid)",
+        "source": "https://assets.tarkov.dev/maps/icebreaker/10_accommodation_mid/{z}/{x}/{y}.png",
+        "extents": [
+          {
+            "height": [28.3, 31.3]
+          }
+        ]
+      },
+      {
+        "id": "5",
+        "name": "Accommodation (upper)",
+        "source": "https://assets.tarkov.dev/maps/icebreaker/11_accommodation_upper/{z}/{x}/{y}.png",
+        "extents": [
+          {
+            "height": [31.4, 34.4]
+          }
+        ]
+      },
+      {
+        "id": "6",
+        "name": "Officers' Deck",
+        "source": "https://assets.tarkov.dev/maps/icebreaker/12_officers_deck/{z}/{x}/{y}.png",
+        "extents": [
+          {
+            "height": [34.5, 37.5]
+          }
+        ]
+      },
+      {
+        "id": "7",
+        "name": "Stairs (blocked)",
+        "source": "https://assets.tarkov.dev/maps/icebreaker/13_stairs_blocked/{z}/{x}/{y}.png",
+        "extents": [
+          {
+            "height": [37.6, 40.6]
+          }
+        ]
+      },
+      {
+        "id": "8",
+        "name": "Bridge",
+        "source": "https://assets.tarkov.dev/maps/icebreaker/14_bridge/{z}/{x}/{y}.png",
+        "extents": [
+          {
+            "height": [40.7, 43.7]
+          }
+        ]
+      },
+      {
+        "id": "9",
+        "name": "Bridge Roof",
+        "source": "https://assets.tarkov.dev/maps/icebreaker/15_bridge_roof/{z}/{x}/{y}.png",
+        "extents": [
+          {
+            "height": [43.8, 10000]
+          }
+        ]
+      },
+      {
+        "id": "10",
+        "name": "Control Room",
+        "source": "https://assets.tarkov.dev/maps/icebreaker/00_control_room/{z}/{x}/{y}.png",
+        "extents": [
+          {
+            "height": [-10000, 3.5]
+          }
+        ]
+      },
+      {
+        "id": "11",
+        "name": "Engine Room",
+        "source": "https://assets.tarkov.dev/maps/icebreaker/01_engine_room/{z}/{x}/{y}.png",
+        "extents": [
+          {
+            "height": [3.6, 5.6]
+          }
+        ]
+      },
+      {
+        "id": "12",
+        "name": "Engine Room (upper)",
+        "source": "https://assets.tarkov.dev/maps/icebreaker/02_engine_room_upper/{z}/{x}/{y}.png",
+        "extents": [
+          {
+            "height": [5.7, 8.7]
+          }
+        ]
+      },
+      {
+        "id": "13",
+        "name": "Fuel Pumps (lower)",
+        "source": "https://assets.tarkov.dev/maps/icebreaker/03_fuel_pumps_lower/{z}/{x}/{y}.png",
+        "extents": [
+          {
+            "height": [8.8, 11.8]
+          }
+        ]
+      },
+      {
+        "id": "14",
+        "name": "Fuel Pumps",
+        "source": "https://assets.tarkov.dev/maps/icebreaker/04_fuel_pumps/{z}/{x}/{y}.png",
+        "extents": [
+          {
+            "height": [11.9, 14.9]
+          }
+        ]
+      },
+      {
+        "id": "15",
+        "name": "Storage/Security",
+        "source": "https://assets.tarkov.dev/maps/icebreaker/05_storage_ecurity/{z}/{x}/{y}.png",
+        "extents": [
+          {
+            "height": [15, 18.93]
+          }
+        ]
+      }
+    ],
+    "defaultLayer": "0",
+    "tileBounds": [0, 0, 256, 256]
+  }
+]

@@ -1,10 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import type { GameTask, Objective } from '@/src/domain/game';
-import { svgMaps, taskPins } from '@/src/domain/task-pins';
-
-type Pin = ReturnType<typeof taskPins>[number];
+import type { GameSnapshot, GameTask, Objective } from '@/src/domain/game';
+import { taskPins, taskAreas } from '@/src/domain/task-pins';
+import { taskMaps, mapImage } from '@/src/domain/task-maps';
+import MapViewport from './MapViewport';
+import MapTaskSelectionTable from './MapTaskSelectionTable';
+import MapPinPopup from './MapPinPopup';
+import { objectiveSummary } from '@/src/domain/objective-summary';
+import { isTransitObjective } from '@/src/domain/objective-map-locations';
+import { layoutMapPins, mapPinSizes, type MapPinSize } from '@/src/domain/map-viewport';
 
 const markerStyles: Partial<Record<string, { label: string; symbol: string; color: string }>> = {
   findQuestItem: { label: '回収', symbol: '↓', color: 'border-emerald-300 text-emerald-200' },
@@ -12,135 +17,473 @@ const markerStyles: Partial<Record<string, { label: string; symbol: string; colo
   plantItem: { label: '設置', symbol: '◇', color: 'border-amber-300 text-amber-200' },
   plantQuestItem: { label: '設置', symbol: '◇', color: 'border-amber-300 text-amber-200' },
   mark: { label: 'マーク', symbol: '◇', color: 'border-amber-300 text-amber-200' },
+  visit: { label: '訪問', symbol: '◎', color: 'border-sky-300 text-sky-200' },
+  experience: { label: '訪問', symbol: '◎', color: 'border-sky-300 text-sky-200' },
+  shoot: { label: 'エリア内で撃破', symbol: '＋', color: 'border-rose-300 text-rose-200' },
+  extract: { label: '生還', symbol: '↗', color: 'border-slate-300 text-slate-100' },
   giveItem: { label: '引き渡し', symbol: '→', color: 'border-slate-300 text-slate-100' },
   giveQuestItem: { label: '引き渡し', symbol: '→', color: 'border-slate-300 text-slate-100' },
 };
-
 function markerStyle(objective: Objective) {
-  return markerStyles[objective.type] ?? {
-    label: '目標',
-    symbol: '•',
-    color: 'border-sky-300 text-sky-200',
-  };
+  if (isTransitObjective(objective))
+    return { label: 'トランジット', symbol: '⇢', color: 'border-sky-300 text-sky-200' };
+  return (
+    markerStyles[objective.type] ?? {
+      label: '目標',
+      symbol: '•',
+      color: 'border-sky-300 text-sky-200',
+    }
+  );
 }
+const objectiveKey = (task: GameTask, objective: Objective) => `${task.id}:${objective.id}`;
 
-function groupNearbyPins(pins: Pin[]) {
-  const groups: Pin[][] = [];
-  for (const pin of pins) {
-    const group = groups.find(([first]) => Math.hypot(first.left - pin.left, first.top - pin.top) < 2);
-    if (group) group.push(pin);
-    else groups.push([pin]);
-  }
-  return groups;
-}
-
-export default function TaskLocationMap({ mapId, tasks }: { mapId: string; tasks: GameTask[] }) {
-  const [taskId, setTaskId] = useState('');
+export default function TaskLocationMap({
+  mapId,
+  tasks,
+  selectedTasks,
+  selectedIds,
+  onSelectionChange,
+  snapshot,
+  query,
+  onQueryChange,
+  pinSize,
+  onPinSizeChange,
+}: {
+  mapId: string;
+  tasks: GameTask[];
+  selectedTasks: GameTask[];
+  selectedIds: string[];
+  onSelectionChange: (ids: string[]) => void;
+  snapshot: GameSnapshot;
+  query: string;
+  onQueryChange: (query: string) => void;
+  pinSize: MapPinSize;
+  onPinSizeChange: (size: MapPinSize) => void;
+}) {
   const [activeObjective, setActiveObjective] = useState('');
-  const [imageFailed, setImageFailed] = useState(false);
-  const map = svgMaps[mapId];
-  if (!map) return null;
-
-  const task = tasks.find((entry) => entry.id === taskId)
-    ?? tasks.find((entry) => taskPins(entry.objectives, mapId).length > 0)
-    ?? tasks[0];
-  const pins = task ? taskPins(task.objectives, mapId) : [];
-  const groups = groupNearbyPins(pins);
-  const objectivesWithPins = new Set(pins.map((pin) => pin.objective.id));
+  const [popupPin, setPopupPin] = useState<{ key: string; left: number; top: number } | null>(null);
+  const map = taskMaps[mapId];
+  const [chosenLayer, setChosenLayer] = useState('');
+  const layerId = chosenLayer || map?.defaultLayer;
+  const layer = map?.layers?.find((entry) => entry.id === layerId);
+  const mapName = snapshot.maps.find((entry) => entry.id === mapId)?.name ?? 'マップ';
+  const pins = selectedTasks.flatMap((task) =>
+    taskPins(task.objectives, mapId, layerId, snapshot).map((pin) => ({ ...pin, task })),
+  );
+  const areas = selectedTasks.flatMap((task) =>
+    taskAreas(task.objectives, mapId, layerId).map((area) => ({ ...area, task })),
+  );
+  const objectivesWithPins = new Set(
+    [...pins, ...areas].map(({ task, objective }) => objectiveKey(task, objective)),
+  );
+  const active = selectedTasks
+    .flatMap((task) => task.objectives.map((objective) => ({ task, objective })))
+    .find(({ task, objective }) => objectiveKey(task, objective) === activeObjective);
+  const itemName = (id: string) => snapshot.items[id]?.name ?? `名称不明（${id}）`;
+  const names = (ids: string[]) => ids.map(itemName).join(' / ');
+  const toggle = (id: string) =>
+    onSelectionChange(
+      selectedIds.includes(id) ? selectedIds.filter((entry) => entry !== id) : [...selectedIds, id],
+    );
+  const selectObjective = (task: GameTask, objective: Objective) => {
+    setActiveObjective(objectiveKey(task, objective));
+    setPopupPin(null);
+  };
 
   return (
-    <section aria-label={`${map.svg} のタスク地図`} className="min-h-0 flex-1 space-y-3 overflow-y-auto rounded border border-[var(--ui-line)] p-3">
-      <label className="flex flex-wrap items-center gap-2 text-sm">
-        地図に表示するタスク
-        <select
-          className="ui-control min-h-11 min-w-0 max-w-full"
-          value={task?.id ?? ''}
-          onChange={(event) => {
-            setTaskId(event.target.value);
-            setActiveObjective('');
-          }}
-        >
-          {!task && <option value="">条件に合うタスクなし</option>}
-          {tasks.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-        </select>
-      </label>
-      <div className="grid items-start gap-3 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="min-w-0 space-y-2">
-          {imageFailed ? (
-            <p role="alert" className="text-sm text-rose-300">地図画像を読み込めませんでした。</p>
-          ) : (
-            <div className="relative overflow-hidden rounded bg-slate-950">
-              {/* The map is an external SVG displayed as a static image. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`https://assets.tarkov.dev/maps/svg/${map.svg}.svg`}
-                alt={`${map.svg} の地図`}
-                className="block h-auto w-full"
-                onError={() => setImageFailed(true)}
-              />
-              {pins.map((pin, index) => (
-                <span
-                  key={index}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black bg-white"
-                  style={{ left: `${pin.left}%`, top: `${pin.top}%` }}
-                />
-              ))}
-              {groups.map((group, index) => {
-                const [anchor] = group;
-                return (
-                  <div
-                    key={index}
-                    className="absolute flex max-w-28 -translate-x-1/2 -translate-y-full flex-wrap justify-center gap-0.5"
-                    style={{ left: `${Math.min(93, Math.max(7, anchor.left))}%`, top: `${Math.max(14, anchor.top)}%` }}
-                  >
-                    {[...new Map(group.map(({ objective }) => [objective.id, objective])).values()].map((objective) => {
-                      const style = markerStyle(objective);
-                      return (
-                        <button
-                          key={objective.id}
-                          type="button"
-                          aria-label={`${style.label}のピン: ${objective.description}`}
-                          aria-pressed={activeObjective === objective.id}
-                          title={objective.description}
-                          className={`grid size-7 place-items-center rounded-full border bg-slate-950 text-sm font-bold aria-pressed:ring-2 aria-pressed:ring-white ${style.color}`}
-                          onClick={() => setActiveObjective(objective.id)}
+    <section
+      aria-label={`${mapName} のタスク地図`}
+      className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded border border-[var(--ui-line)] p-3 lg:overflow-hidden"
+    >
+      <div className="grid min-h-0 items-stretch gap-3 lg:h-full lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[minmax(0,1fr)_auto_auto]">
+        <div className="order-2 flex min-h-0 min-w-0 flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <h2 className="font-semibold">今回進めるタスク</h2>
+            <span aria-live="polite">{selectedTasks.length}件選択</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              aria-label="タスク・アイテム検索"
+              placeholder="タスク・アイテムを検索"
+              className="ui-control min-h-11 min-w-0 flex-1"
+              value={query}
+              onChange={(event) => onQueryChange(event.target.value)}
+            />
+            <button
+              type="button"
+              className="ui-control min-h-11"
+              disabled={!selectedIds.length}
+              onClick={() => {
+                onSelectionChange([]);
+                setActiveObjective('');
+                setPopupPin(null);
+              }}
+            >
+              選択を解除
+            </button>
+          </div>
+          <MapTaskSelectionTable
+            tasks={tasks}
+            snapshot={snapshot}
+            mapId={mapId}
+            selectedIds={selectedIds}
+            onToggle={toggle}
+          />
+          {selectedTasks.some((selected) => !tasks.some((task) => task.id === selected.id)) && (
+            <p className="text-xs text-slate-400">
+              検索で非表示になった選択タスクも地図に表示しています。
+            </p>
+          )}
+        </div>
+        <div className="contents">
+          <div className="order-1 flex h-[56dvh] min-h-80 min-w-0 flex-col gap-2 lg:col-start-1 lg:row-start-1 lg:row-span-3 lg:h-full lg:min-h-0">
+            {map ? (
+              <>
+                <MapViewport
+                  key={`${mapId}:${layerId ?? 'all'}`}
+                  image={mapImage(map, layerId)}
+                  name={mapName}
+                  onMapInteraction={() => setPopupPin(null)}
+                  controls={
+                    <>
+                      {map.layers && (
+                        <label className="flex min-h-11 items-center gap-2 text-sm">
+                          階層
+                          <select
+                            className="ui-control min-h-11 max-w-52"
+                            value={layerId}
+                            onChange={(event) => {
+                              setChosenLayer(event.target.value);
+                              setPopupPin(null);
+                            }}
+                          >
+                            {map.layers.map((entry) => (
+                              <option key={entry.id} value={entry.id}>
+                                {entry.name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                      <label className="flex min-h-11 items-center gap-2 text-sm">
+                        ピンサイズ
+                        <select
+                          className="ui-control min-h-11"
+                          value={pinSize}
+                          onChange={(event) =>
+                            onPinSizeChange(Number(event.target.value) as MapPinSize)
+                          }
                         >
-                          {style.symbol}
-                        </button>
+                          {mapPinSizes.map((size, index) => (
+                            <option key={size} value={size}>
+                              {['小', '中', '大'][index]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </>
+                  }
+                >
+                  {(view, size) => {
+                    const groups = layoutMapPins(pins, view, size, pinSize);
+                    const popupGroup =
+                      popupPin &&
+                      groups.find((group) =>
+                        group.pins.some(
+                          (pin) =>
+                            objectiveKey(pin.task, pin.objective) === popupPin.key &&
+                            pin.left === popupPin.left &&
+                            pin.top === popupPin.top,
+                        ),
                       );
-                    })}
-                  </div>
-                );
-              })}
+                    return (
+                      <>
+                        {!!areas.length && (
+                          <svg
+                            aria-label="選択したタスクのキルエリア"
+                            className="pointer-events-none absolute"
+                            viewBox="0 0 100 100"
+                            preserveAspectRatio="none"
+                            style={{
+                              left: `${view.x * 100}%`,
+                              top: `${view.y * 100}%`,
+                              width: `${view.width * 100}%`,
+                              height: `${view.height * 100}%`,
+                            }}
+                          >
+                            {areas.map(({ task, objective, points }, index) => (
+                              <polygon
+                                key={`${task.id}:${objective.id}:${index}`}
+                                points={points
+                                  .map((point) => `${point.left},${point.top}`)
+                                  .join(' ')}
+                                fill={
+                                  activeObjective === objectiveKey(task, objective)
+                                    ? 'rgba(204,186,141,0.24)'
+                                    : 'rgba(251,113,133,0.14)'
+                                }
+                                stroke={
+                                  activeObjective === objectiveKey(task, objective)
+                                    ? '#ccba8d'
+                                    : '#fb7185'
+                                }
+                                strokeWidth="2"
+                                vectorEffect="non-scaling-stroke"
+                              >
+                                <title>
+                                  {task.name}：{objective.description}
+                                </title>
+                              </polygon>
+                            ))}
+                          </svg>
+                        )}
+                        {pins.map((pin, index) => (
+                          <span
+                            key={index}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute size-1 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black bg-white"
+                            style={{
+                              left: `${(view.x + (pin.left / 100) * view.width) * 100}%`,
+                              top: `${(view.y + (pin.top / 100) * view.height) * 100}%`,
+                            }}
+                          />
+                        ))}
+                        {groups.map(({ pins: group, x, y, width }) => {
+                          const [anchor] = group;
+                          return (
+                            <div
+                              key={`${objectiveKey(anchor.task, anchor.objective)}:${anchor.left}:${anchor.top}`}
+                              className="absolute flex w-max max-w-36 -translate-x-1/2 -translate-y-full flex-wrap justify-center gap-0.5"
+                              style={{
+                                left: x,
+                                top: y,
+                                width,
+                              }}
+                            >
+                              {[
+                                ...new Map(
+                                  group.map((pin) => [objectiveKey(pin.task, pin.objective), pin]),
+                                ).values(),
+                              ].map(({ task, objective, left, top }) => {
+                                const style = markerStyle(objective);
+                                const key = objectiveKey(task, objective);
+                                return (
+                                  <button
+                                    key={key}
+                                    type="button"
+                                    aria-label={`${task.name} · ${style.label}: ${objective.description}`}
+                                    aria-pressed={activeObjective === key}
+                                    className={`grid shrink-0 place-items-center rounded-full border bg-slate-950 font-bold aria-pressed:ring-2 aria-pressed:ring-[var(--ui-accent)] ${style.color}`}
+                                    style={{
+                                      width: pinSize,
+                                      height: pinSize,
+                                      fontSize: pinSize === 24 ? 12 : pinSize === 32 ? 14 : 18,
+                                    }}
+                                    onPointerDown={(event) => event.stopPropagation()}
+                                    onClick={() => {
+                                      selectObjective(task, objective);
+                                      setPopupPin({ key, left, top });
+                                    }}
+                                  >
+                                    {style.symbol}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          );
+                        })}
+                        {popupGroup && active && popupPin?.key === activeObjective && (
+                          <MapPinPopup
+                            anchor={{ x: popupGroup.x, y: popupGroup.y, height: popupGroup.height }}
+                            size={size}
+                            label={markerStyle(active.objective).label}
+                            summary={
+                              active.objective.type === 'shoot' &&
+                              active.objective.targetNames?.length
+                                ? `${active.objective.targetNames.join(' / ')} × ${active.objective.count ?? 1}`
+                                : objectiveSummary(active.objective, snapshot)
+                            }
+                            taskName={active.task.name}
+                            onClose={() => setPopupPin(null)}
+                          />
+                        )}
+                      </>
+                    );
+                  }}
+                </MapViewport>
+                <p className="text-xs text-slate-400">
+                  ↓ 回収 · ◇ 設置／マーク · ◎ 訪問 · ⇢ トランジット · 赤枠 エリア内で撃破{' · '}地図
+                  ©{' '}
+                  <a className="underline" href={map.authorLink} target="_blank" rel="noreferrer">
+                    {map.author}
+                  </a>
+                  {!map.transform && (
+                    <>
+                      {' · '}
+                      <a
+                        className="underline"
+                        href="https://creativecommons.org/licenses/by-nc-sa/4.0/"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        CC BY-NC-SA 4.0
+                      </a>
+                    </>
+                  )}
+                </p>
+              </>
+            ) : (
+              <div className="flex aspect-[16/9] items-center justify-center rounded border border-[var(--ui-line)] bg-[var(--ui-surface)] p-4 text-center text-sm text-[var(--ui-muted)]">
+                このマップの地図表示は準備中です。タスクは表から選択できます。
+              </div>
+            )}
+            {layer && (
+              <p className="text-xs text-slate-400">
+                表示中：{layer.name}。ピンは座標の高さがこの階層に対応する地点のみ表示します。
+              </p>
+            )}
+            {!selectedTasks.length ? (
+              <p className="text-sm text-slate-400">
+                タスクを選ぶと、目標と地点をまとめて確認できます。
+              </p>
+            ) : (
+              !pins.length && (
+                <p className="text-sm text-slate-400">
+                  選択タスクには、表示中の地図・階層に対応する地点がありません。目標は下の一覧で確認できます。
+                </p>
+              )
+            )}
+          </div>
+          {active && (
+            <div
+              role="region"
+              aria-label="選択した目標の詳細"
+              className="order-3 max-h-32 space-y-2 overflow-y-auto border-l-2 border-[var(--ui-accent)] bg-[var(--ui-surface)] p-3 text-sm lg:col-start-2"
+            >
+              <p className="font-semibold">
+                {active.task.name} · {markerStyle(active.objective).label}
+              </p>
+              <p>{active.objective.description}</p>
+              {!!active.objective.requiredKeys?.length && (
+                <p>
+                  この目標の鍵：
+                  {active.objective.requiredKeys.map((group) => `［${names(group)}］`).join('、')}
+                </p>
+              )}
+              {!!(active.objective.items?.length || active.objective.item) && (
+                <p>
+                  {['plantItem', 'plantQuestItem'].includes(active.objective.type)
+                    ? '持込品'
+                    : '対象アイテム'}
+                  ：
+                  {names(
+                    active.objective.items?.length
+                      ? active.objective.items
+                      : [active.objective.item!],
+                  )}{' '}
+                  × {active.objective.count ?? 1}
+                  {active.objective.foundInRaid ? '（FiR必須）' : ''}
+                </p>
+              )}
+              {active.objective.markerItem && (
+                <p>
+                  持込品：{itemName(active.objective.markerItem)} × {active.objective.count ?? 1}
+                </p>
+              )}
+              {active.objective.foundInRaid &&
+                !active.objective.items?.length &&
+                !active.objective.item && <p>FiR必須</p>}
+              {!active.objective.requiredKeys?.length && (
+                <p className="text-xs text-slate-400">この目標に対応する鍵の登録はありません。</p>
+              )}
             </div>
           )}
-          <p className="text-xs text-slate-400">
-            地図 © <a className="underline" href="https://github.com/the-hideout/tarkov-dev-svg-maps" target="_blank" rel="noreferrer">The Hideout</a>
-            {' · '}<a className="underline" href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer">CC BY-NC-SA 4.0</a>
-          </p>
-        </div>
-        <div className="space-y-2">
-          {!pins.length && <p className="text-sm text-slate-400">この地図に表示できる地点がありません。</p>}
-          {task && (
-            <ul aria-label="タスクの目標" className="divide-y divide-slate-700 border-y border-slate-700">
-              {task.objectives.map((objective) => {
-                const style = markerStyle(objective);
-                return (
-                  <li key={objective.id}>
-                    <div className={`px-2 py-2 text-sm ${activeObjective === objective.id ? 'bg-slate-700' : ''}`}>
-                      {objectivesWithPins.has(objective.id) ? (
-                        <button type="button" className="block min-h-11 w-full text-left hover:underline" aria-pressed={activeObjective === objective.id} onClick={() => setActiveObjective(objective.id)}>
-                          <span className="font-semibold">{style.label}</span> {objective.description}
+          {!!selectedTasks.length && (
+            <details className="order-4 max-h-40 min-w-0 space-y-3 overflow-y-auto lg:col-start-2">
+              <summary className="cursor-pointer py-2 text-sm text-[var(--ui-muted)]">
+                選択したタスクの目標（{selectedTasks.length}件）
+              </summary>
+              <div className="space-y-4">
+                {selectedTasks.map((task) => {
+                  const trader = snapshot.traders.find((entry) => entry.id === task.trader);
+                  const jpWiki =
+                    trader &&
+                    `https://wikiwiki.jp/eft/${encodeURIComponent(trader.englishName)}/${encodeURIComponent(task.englishName.replace(/\s*\[PVP ZONE\]$/i, '').trim())}`;
+                  const keys =
+                    task.neededKeys
+                      ?.filter((entry) => entry.map === mapId)
+                      .flatMap((entry) => entry.keys) ?? [];
+                  return (
+                    <div key={task.id} className="min-w-0 space-y-2">
+                      <div className="flex flex-wrap items-center gap-2 text-sm">
+                        <h3 className="break-words font-semibold">{task.name}</h3>
+                        {task.wikiLink && (
+                          <a
+                            className="ui-link inline-flex min-h-11 items-center underline"
+                            href={task.wikiLink}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            英語Wiki
+                          </a>
+                        )}
+                        {jpWiki && (
+                          <a
+                            className="ui-link inline-flex min-h-11 items-center underline"
+                            href={jpWiki}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            日本語Wiki
+                          </a>
+                        )}
+                        <button
+                          className="ui-control ml-auto min-h-11"
+                          onClick={() => toggle(task.id)}
+                          aria-label={`${task.name} の選択を解除`}
+                        >
+                          解除
                         </button>
-                      ) : (
-                        <p><span className="font-semibold">{style.label}</span> {objective.description} <span className="text-xs text-slate-400">（この地図のピンなし）</span></p>
+                      </div>
+                      {!!keys.length && (
+                        <p className="text-xs text-slate-400">
+                          タスク全体の鍵候補：{names([...new Set(keys)])}
+                        </p>
                       )}
+                      <ul
+                        aria-label={`${task.name} の目標`}
+                        className="divide-y divide-[var(--ui-line)] border-y border-[var(--ui-line)]"
+                      >
+                        {task.objectives.map((objective) => {
+                          const style = markerStyle(objective);
+                          const key = objectiveKey(task, objective);
+                          return (
+                            <li key={objective.id}>
+                              <button
+                                type="button"
+                                className="block min-h-11 w-full px-2 py-2 text-left text-sm break-words hover:bg-[var(--ui-surface)] aria-pressed:bg-[var(--ui-raised)]"
+                                aria-pressed={activeObjective === key}
+                                onClick={() => selectObjective(task, objective)}
+                              >
+                                <span className="font-semibold">
+                                  {style.symbol} {style.label}
+                                </span>{' '}
+                                {objective.description}
+                                {!objectivesWithPins.has(key) && (
+                                  <span className="text-xs text-slate-400">
+                                    （表示中の地図・階層にピンなし）
+                                  </span>
+                                )}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
                     </div>
-                  </li>
-                );
-              })}
-            </ul>
+                  );
+                })}
+              </div>
+            </details>
           )}
         </div>
       </div>

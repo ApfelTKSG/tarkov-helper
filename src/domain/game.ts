@@ -23,14 +23,29 @@ export interface Objective {
   optional?: boolean;
   foundInRaid?: boolean;
   item?: string;
+  questItem?: string;
   items?: string[];
   maps?: string[];
   possibleLocations?: { map: string; positions: WorldPosition[] }[];
-  zones?: { map: string; position?: WorldPosition }[];
+  zones?: TaskZone[];
+  exitName?: string;
+  exitStatus?: string[];
+  targetNames?: string[];
   markerItem?: string;
   requiredKeys?: string[][];
   weapons?: string[];
   wearing?: string[][];
+}
+export interface TaskZone {
+  map: string;
+  position?: WorldPosition;
+  outline?: WorldPosition[];
+  top?: number;
+  bottom?: number;
+}
+export interface MapLocations {
+  transits?: { id: string; map: string; position?: WorldPosition }[];
+  extracts?: { id: string; name: string; faction?: string; position?: WorldPosition }[];
 }
 export interface GameTask extends TaskDefinition {
   supplementLoyaltyLevel?: number;
@@ -84,8 +99,9 @@ export interface GameSnapshot {
   tasks: GameTask[];
   traders: GameTrader[];
   items: Record<string, GameItem>;
+  questItems?: Record<string, { id: string; name: string }>;
   stations: { id: string; name: string; normalizedName: string; levels: StationLevel[] }[];
-  maps: { id: string; name: string; englishName: string }[];
+  maps: ({ id: string; name: string; englishName: string } & MapLocations)[];
   prestige: {
     id: string;
     prestigeLevel: number;

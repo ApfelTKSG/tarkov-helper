@@ -1,41 +1,82 @@
-import type { Objective, WorldPosition } from './game';
+import type { Objective, TaskZone, WorldPosition } from './game';
+import { taskMaps, projectMapPosition, positionOnLayer, type TaskMapLayer } from './task-maps.ts';
+import { objectiveMapLocations, type MapLocationContext } from './objective-map-locations.ts';
 
-interface SvgMap {
-  svg: string;
-  west: number;
-  east: number;
-  north: number;
-  south: number;
+const hasArea = (zone: TaskZone) =>
+  (zone.outline?.length ?? 0) >= 3 &&
+  zone.outline!.every((point) => [point.x, point.y, point.z].every(Number.isFinite));
+function zoneOnLayer(zone: TaskZone, layer?: TaskMapLayer) {
+  if (!layer) return true;
+  if (zone.top !== undefined && zone.bottom !== undefined) {
+    const position = zone.position ?? zone.outline?.[0];
+    return (
+      !!position &&
+      layer.extents.some(
+        (extent) =>
+          zone.top! >= extent.height[0] &&
+          zone.bottom! < extent.height[1] &&
+          positionOnLayer(
+            { ...position, y: Math.max(zone.bottom!, extent.height[0]) },
+            { ...layer, extents: [extent] },
+          ),
+      )
+    );
+  }
+  return !!zone.position && positionOnLayer(zone.position, layer);
 }
 
-// SVG extents from the-hideout/tarkov-dev, src/data/maps.json (180° rotation).
-export const svgMaps: Readonly<Partial<Record<string, SvgMap>>> = {
-  '56f40101d2720b2a4d8b45d6': { svg: 'Customs', west: 698, east: -372, north: -307, south: 237 },
-  '5704e3c2d2720bac5b8b4567': { svg: 'Woods', west: 646, east: -761, north: -914, south: 442 },
-};
-
-function project(position: WorldPosition, map: SvgMap) {
-  const left = (100 * (position.x - map.west)) / (map.east - map.west);
-  const top = (100 * (position.z - map.north)) / (map.south - map.north);
-  if (left >= 0 && left <= 100 && top >= 0 && top <= 100) return { left, top };
-}
-
-export function taskPins(objectives: readonly Objective[], mapId: string) {
-  const map = svgMaps[mapId];
+export function taskPins(
+  objectives: readonly Objective[],
+  mapId: string,
+  layerId?: string,
+  context?: MapLocationContext,
+) {
+  const map = taskMaps[mapId];
+  const layer = map?.layers?.find((entry) => entry.id === (layerId ?? map.defaultLayer));
   if (!map) return [];
   return objectives.flatMap((objective) => {
     const points = new Map<string, { left: number; top: number }>();
-    const add = (position: WorldPosition | undefined) => {
-      if (!position) return;
-      const point = project(position, map);
+    const add = (position: WorldPosition | undefined, alreadyOnLayer = false) => {
+      if (!position || (!alreadyOnLayer && layer && !positionOnLayer(position, layer))) return;
+      const point = projectMapPosition(position, map);
       if (point) points.set(`${point.left}:${point.top}`, point);
     };
-    for (const location of objective.possibleLocations ?? []) {
-      if (location.map === mapId) location.positions.forEach(add);
+    if (objective.type !== 'shoot') {
+      for (const location of objective.possibleLocations ?? []) {
+        if (location.map === mapId) location.positions.forEach((position) => add(position));
+      }
+      for (const point of objectiveMapLocations(objective, mapId, context)) add(point.position);
     }
     for (const zone of objective.zones ?? []) {
-      if (zone.map === mapId) add(zone.position);
+      if (
+        zone.map === mapId &&
+        (objective.type !== 'shoot' || hasArea(zone)) &&
+        zoneOnLayer(zone, layer)
+      )
+        add(zone.position, true);
     }
     return [...points.values()].map((point) => ({ ...point, objective }));
   });
+}
+
+/** Render supplied polygons, never a fabricated radius around a map-wide kill objective. */
+export function taskAreas(objectives: readonly Objective[], mapId: string, layerId?: string) {
+  const map = taskMaps[mapId];
+  if (!map) return [];
+  const layer = map.layers?.find((entry) => entry.id === (layerId ?? map.defaultLayer));
+  const areas = new Map<
+    string,
+    { objective: Objective; points: { left: number; top: number }[] }
+  >();
+  for (const objective of objectives) {
+    if (objective.type !== 'shoot') continue;
+    for (const zone of objective.zones ?? []) {
+      if (zone.map !== mapId || !hasArea(zone) || !zoneOnLayer(zone, layer)) continue;
+      const points = zone.outline!.map((position) => projectMapPosition(position, map, true));
+      if (points.some((point) => !point)) continue;
+      const polygon = points as { left: number; top: number }[];
+      areas.set(`${objective.id}:${JSON.stringify(polygon)}`, { objective, points: polygon });
+    }
+  }
+  return [...areas.values()];
 }

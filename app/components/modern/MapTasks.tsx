@@ -1,148 +1,86 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useGame } from '@/app/context/GameContext';
-import type { GameTask } from '@/src/domain/game';
-import { taskMapIds } from '@/src/domain/maps';
-import { svgMaps } from '@/src/domain/task-pins';
+import { visibleMap } from '@/src/domain/maps';
 import { matchesPrestige } from '@/src/domain/prestige';
 import { visibleTrader } from '@/src/domain/traders';
-import { isActionable } from '@/src/domain/trader-dashboard';
+import { actionableMapTasks } from '@/src/domain/map-task-counts';
 import { matchesTask } from '@/src/domain/task-view';
-import { toggleTaskCompletion } from '@/src/domain/task-reputation';
-import TaskTable from './TaskTable';
-import Toast from './Toast';
-import RaidPackingList from './RaidPackingList';
 import TaskLocationMap from './TaskLocationMap';
+import MapOverview from './MapOverview';
+import type { MapPinSize } from '@/src/domain/map-viewport';
 
-const control = 'ui-control';
 export default function MapTasks() {
-  const { snapshot, profile, availability, edit } = useGame();
-  const [map, setMap] = useState('');
-  const [mapView, setMapView] = useState(false);
+  const searchParams = useSearchParams();
+  const { snapshot, profile, availability } = useGame();
+  const [selectedMap, setMap] = useState<string | null>(null);
+  const [pinSize, setPinSize] = useState<MapPinSize>(24);
   const [query, setQuery] = useState('');
-  const [toast, setToast] = useState<{ id: number; message: string; undo?: GameTask } | null>(null);
-  const serial = useRef(0);
-  const closeToast = useCallback(() => setToast(null), []);
+  const [mapSelections, setMapSelections] = useState<Record<string, string[]>>({});
   if (!snapshot) return null;
-  const notify = (message: string, undo?: GameTask) =>
-    setToast({ id: ++serial.current, message, undo });
-  const results = new Map(snapshot.tasks.map((task) => [task.id, availability(task)]));
-  const actionable = (task: GameTask) => isActionable(task, profile, results.get(task.id)!);
+  const choices = snapshot.maps.filter(visibleMap);
+  const map = selectedMap ?? searchParams.get('map') ?? '';
+  const definition = choices.find((entry) => entry.id === map);
+  if (!definition)
+    return (
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <MapOverview />
+      </div>
+    );
   const scoped = snapshot.tasks.filter(
     (task) =>
       matchesPrestige(task, profile.prestige) &&
-      snapshot.traders.some((t) => t.id === task.trader && visibleTrader(t)),
+      snapshot.traders.some((trader) => trader.id === task.trader && visibleTrader(trader)),
   );
-  const idsFor = (task: GameTask) =>
-    taskMapIds(
-      task,
-      ['complete', 'failed'].includes(profile.tasks[task.id] ?? '') ? undefined : profile,
-    );
-  const choices = snapshot.maps.filter((m) =>
-    scoped.some((task) => taskMapIds(task).includes(m.id)),
+  const mapTasks = actionableMapTasks(scoped, profile, availability, map).sort((a, b) =>
+    a.name.localeCompare(b.name),
   );
-  const tasks = scoped
-    .filter(
-      (task) =>
-        matchesTask(task, query, snapshot) &&
-        (!map || (map === 'none' ? !idsFor(task).length : idsFor(task).includes(map))),
-    )
-    .sort(
-      (a, b) =>
-        Number(actionable(b)) - Number(actionable(a)) ||
-        (a.minPlayerLevel ?? 0) - (b.minPlayerLevel ?? 0) ||
-        a.name.localeCompare(b.name),
-    );
+  const tasks = mapTasks.filter((task) => matchesTask(task, query, snapshot));
+  const selectionKey = `${profile.id}:${map}`;
+  const selectedIds = mapSelections[selectionKey] ?? [];
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex shrink-0 flex-wrap items-center gap-3">
-        <h1 className="text-lg font-bold">マップ別タスク</h1>
-        <span className="text-xs text-slate-400">マップ名の件数は今できるタスク</span>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <Link href="/" className="ui-link inline-flex min-h-11 items-center text-sm">
+            ← マップ一覧
+          </Link>
+          <h1 className="text-lg font-semibold">{definition.name}</h1>
+          <span className="text-sm text-[var(--ui-muted)]">進行可能 {mapTasks.length}件</span>
+        </div>
+        <label className="flex items-center gap-2 text-sm">
+          マップ
+          <select
+            className="ui-control min-h-11 max-w-48"
+            value={map}
+            onChange={(event) => setMap(event.target.value)}
+          >
+            {choices.map((choice) => (
+              <option key={choice.id} value={choice.id}>
+                {choice.name}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
-      <nav aria-label="マップ" className="flex shrink-0 gap-2 overflow-x-auto pb-1">
-        {[{ id: '', name: 'すべて' }, ...choices, { id: 'none', name: 'マップ指定なし' }].map(
-          (choice) => (
-            <button
-              key={choice.id}
-              type="button"
-              aria-pressed={map === choice.id}
-              onClick={() => {
-                setMap(choice.id);
-                if (!svgMaps[choice.id]) setMapView(false);
-              }}
-              className={`${control} shrink-0 ${map === choice.id ? 'border-sky-400 text-sky-200' : 'text-slate-400'}`}
-            >
-              {choice.name}
-              {choice.id && (
-                <span className="ml-2 text-xs">
-                  {
-                    scoped.filter(
-                      (task) =>
-                        actionable(task) &&
-                        (choice.id === 'none'
-                          ? !idsFor(task).length
-                          : idsFor(task).includes(choice.id)),
-                    ).length
-                  }
-                </span>
-              )}
-            </button>
-          ),
-        )}
-      </nav>
-      <RaidPackingList tasks={scoped.filter(actionable)} map={map} />
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <input
-          aria-label="タスク・アイテム検索"
-          className={`${control} min-w-40 flex-1`}
-          placeholder="タスク・アイテムを検索"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        <span className="text-xs text-slate-500">{tasks.length}件</span>
-        {svgMaps[map] && (
-          <button type="button" className={`${control} min-h-11`} aria-pressed={mapView} onClick={() => setMapView(!mapView)}>
-            {mapView ? '一覧に戻る' : 'SVG地図を表示'}
-          </button>
-        )}
-      </div>
-      {mapView ? <TaskLocationMap key={map} mapId={map} tasks={tasks} /> : <TaskTable
+      <TaskLocationMap
+        key={selectionKey}
+        mapId={map}
         tasks={tasks}
-        showTrader
-        onSaved={notify}
-        onComplete={(task) => {
-          const complete = profile.tasks[task.id] === 'complete';
-          if (edit((p) => toggleTaskCompletion(p, task)))
-            notify(
-              `${task.name}：${complete ? '完了を取り消しました' : '完了を記録しました'}`,
-              complete ? undefined : task,
-            );
-        }}
-      />}
-      {toast && (
-        <Toast
-          key={toast.id}
-          message={toast.message}
-          onClose={closeToast}
-          action={
-            toast.undo && profile.tasks[toast.undo.id] === 'complete'
-              ? {
-                  label: '取り消す',
-                  onClick: () => {
-                    const task = toast.undo!;
-                    if (
-                      edit((p) =>
-                        p.tasks[task.id] === 'complete' ? toggleTaskCompletion(p, task) : p,
-                      )
-                    )
-                      notify('完了の記録を取り消しました');
-                  },
-                }
-              : undefined
-          }
-        />
-      )}
+        selectedTasks={mapTasks.filter((task) => selectedIds.includes(task.id))}
+        selectedIds={selectedIds}
+        onSelectionChange={(ids) =>
+          setMapSelections((current) => ({ ...current, [selectionKey]: ids }))
+        }
+        snapshot={snapshot}
+        pinSize={pinSize}
+        onPinSizeChange={setPinSize}
+        query={query}
+        onQueryChange={setQuery}
+      />
     </div>
   );
 }
