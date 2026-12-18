@@ -56,14 +56,18 @@ export default function MapTaskSelectionTable({
             return (
               <tr
                 key={task.id}
-                className={
+                onClick={() => onToggle(task.id)}
+                className={`cursor-pointer ${
                   selectedIds.includes(task.id)
                     ? 'bg-[var(--ui-raised)]'
                     : 'hover:bg-[var(--ui-surface)]'
-                }
+                }`}
               >
                 <td className="align-top">
-                  <label className="grid min-h-11 w-11 cursor-pointer place-items-center">
+                  <label
+                    className="grid min-h-11 w-11 cursor-pointer place-items-center"
+                    onClick={(event) => event.stopPropagation()}
+                  >
                     <input
                       id={id}
                       type="checkbox"
@@ -75,9 +79,7 @@ export default function MapTaskSelectionTable({
                   </label>
                 </td>
                 <td className="px-2 py-3 align-top break-words">
-                  <label htmlFor={id} className="block cursor-pointer font-medium">
-                    {task.name}
-                  </label>
+                  <span className="block font-medium">{task.name}</span>
                   <span className="text-xs text-[var(--ui-muted)]">
                     {snapshot.traders.find((trader) => trader.id === task.trader)?.name}
                   </span>

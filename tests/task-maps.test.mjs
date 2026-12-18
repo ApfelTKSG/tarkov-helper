@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { taskMaps, projectMapPosition, mapImage } from '../src/domain/task-maps.ts';
+import {
+  taskMaps,
+  projectMapPosition,
+  mapImage,
+  positionOnLayer,
+} from '../src/domain/task-maps.ts';
 import { taskPins } from '../src/domain/task-pins.ts';
 import { visibleMap } from '../src/domain/maps.ts';
 
@@ -9,6 +14,7 @@ const factory = '55f2d3fd4bdc2d5f408b4567';
 const reserve = '5704e5fad2720bc05b8b4567';
 const lab = '5b0fc42d86f7744a585f9105';
 const icebreaker = '69af492a4819ea4ba10a69c5';
+const interchange = '5714dbc024597771384a510d';
 const objective = (map, y) => ({
   id: 'visit',
   type: 'visit',
@@ -103,4 +109,69 @@ test('raster sources crop tiles using the upstream CRS and change tile URLs with
   const planeLeft = (-477 * 0.575 + 281.2) * 4;
   assert.ok(Math.abs(first.left + (100 * planeLeft) / planeWidth) < 1e-10);
   assert.ok(Math.abs(first.width - (100 * 175) / planeWidth) < 1e-10);
+});
+
+test('Interchange separates garage, first floor and second floor images and objective heights', () => {
+  const map = taskMaps[interchange];
+  assert.deepEqual(
+    map.layers.map((layer) => layer.name),
+    ['駐車場（地下）・屋外', '1階', '2階'],
+  );
+  assert.equal(mapImage(map).svgLayer, 'First_Floor');
+  assert.deepEqual(mapImage(map, 'Second_Floor').backgroundLayers, ['Ground_Level', 'First_Floor']);
+  for (const [floor, height] of [
+    ['main', 23],
+    ['First_Floor', 28],
+    ['Second_Floor', 35],
+  ]) {
+    const location = { x: 0, z: 0, y: height };
+    for (const layer of map.layers) {
+      assert.equal(positionOnLayer(location, layer), layer.id === floor, `${floor} / ${layer.id}`);
+      const target = {
+        id: 'pickup',
+        type: 'findQuestItem',
+        possibleLocations: [{ map: interchange, positions: [location] }],
+      };
+      assert.equal(taskPins([target], interchange, layer.id).length, layer.id === floor ? 1 : 0);
+    }
+  }
+});
+
+test('every published SVG floor is selectable, with tile images for floors absent from the SVG', () => {
+  const expected = {
+    Factory: ['Ground_Floor', 'Second_Floor', 'Third_Floor', 'Basement'],
+    Customs: ['Ground_Level', 'Second_Floor', 'Third_Floor', undefined, 'Underground_Level'],
+    Shoreline: ['Ground_Level', 'Second_Floor', 'Third_Floor', 'Underground_Level'],
+    Reserve: ['Ground_Level', undefined, undefined, undefined, undefined, 'Bunkers'],
+    'Streets of Tarkov': [
+      'Ground_Level',
+      'Second_Floor',
+      'Third_Floor',
+      'Fourth_Floor',
+      'Fifth_Floor',
+      'Underground_Level',
+    ],
+    'Ground Zero': ['Ground_Level', 'Second_Floor', 'Third_Floor', 'Underground_Level'],
+  };
+  for (const [name, groups] of Object.entries(expected)) {
+    const map = Object.values(taskMaps).find((map) => map.name === name);
+    assert.deepEqual(
+      map.layers.map((layer) => mapImage(map, layer.id).svgLayer),
+      groups,
+      name,
+    );
+    assert.ok(map.layers.some((layer) => layer.id === map.defaultLayer));
+    for (const layer of map.layers) {
+      const image = mapImage(map, layer.id);
+      if (!layer.svgLayer) {
+        assert.equal(image.kind, 'tiles');
+        assert.ok(image.tiles.length > 0);
+        assert.ok(
+          image.tiles.every(
+            (tile) => !tile.src.includes('{') && tile.src.includes(layer.source.split('/{z}')[0]),
+          ),
+        );
+      }
+    }
+  }
 });

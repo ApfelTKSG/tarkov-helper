@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import type { MapImage } from '@/src/domain/task-maps';
 import MapTiles from './MapTiles';
+import MapSvg from './MapSvg';
 import {
   constrainMapView,
   initialMapView,
@@ -14,16 +15,24 @@ import {
   type MapSize,
 } from '@/src/domain/map-viewport';
 
+const ignoreBackgroundEvent = () => {};
+
 export default function MapViewport({
   image,
+  backgroundImage,
   name,
   controls,
+  floorControls,
+  attribution,
   onMapInteraction,
   children,
 }: {
   image: MapImage;
+  backgroundImage?: MapImage;
   name: string;
   controls?: ReactNode;
+  floorControls?: ReactNode;
+  attribution?: ReactNode;
   onMapInteraction?: () => void;
   children: (view: MapFrame, size: MapSize) => ReactNode;
 }) {
@@ -33,6 +42,7 @@ export default function MapViewport({
   const [view, setView] = useState(initialMapView);
   const [ratio, setRatio] = useState(1.5);
   const [imageFailed, setImageFailed] = useState(false);
+  const failImage = useCallback(() => setImageFailed(true), []);
   const [svgReady, setSvgReady] = useState(false);
   const aspectRatio = image.kind === 'tiles' ? image.aspectRatio : ratio;
   const fit = fitMapImage(size, aspectRatio);
@@ -90,37 +100,6 @@ export default function MapViewport({
   };
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-1" aria-label="地図操作">
-        <button
-          className="ui-control min-h-11 min-w-11"
-          aria-label="地図を拡大"
-          onClick={() => zoom(1.4)}
-          disabled={view.scale >= 8}
-        >
-          ＋
-        </button>
-        <button
-          className="ui-control min-h-11 min-w-11"
-          aria-label="地図を縮小"
-          onClick={() => zoom(1 / 1.4)}
-          disabled={view.scale <= 1}
-        >
-          −
-        </button>
-        <button
-          className="ui-control min-h-11"
-          onClick={() => {
-            onMapInteraction?.();
-            setView(initialMapView);
-          }}
-        >
-          全体表示
-        </button>
-        <span className="px-2 text-xs text-slate-400" aria-live="polite">
-          {Math.round(view.scale * 100)}%
-        </span>
-        {controls}
-      </div>
       {imageFailed && (
         <p role="alert" className="text-sm text-rose-300">
           地図画像を読み込めませんでした。目標一覧は引き続き確認できます。
@@ -135,116 +114,186 @@ export default function MapViewport({
           </button>
         </p>
       )}
-      <div
-        ref={viewport}
-        role="group"
-        aria-label={`${name} の地図。矢印キーで移動、プラス・マイナスで拡大縮小、Homeで全体表示`}
-        aria-describedby="map-gesture-hint"
-        tabIndex={0}
-        className={`relative isolate min-h-0 w-full flex-1 touch-none overflow-hidden rounded border border-[var(--ui-line)] bg-slate-950 select-none ${view.scale > 1 ? 'cursor-grab active:cursor-grabbing' : ''}`}
-        onWheelCapture={() => onMapInteraction?.()}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
+      <div className="relative min-h-0 flex-1">
+        <div
+          ref={viewport}
+          role="group"
+          aria-label={`${name} の地図。矢印キーで移動、プラス・マイナスで拡大縮小、Homeで全体表示`}
+          tabIndex={0}
+          className={`absolute inset-0 isolate touch-none overflow-hidden rounded border border-[var(--ui-line)] bg-slate-950 select-none ${view.scale > 1 ? 'cursor-grab active:cursor-grabbing' : ''}`}
+          onWheelCapture={() => onMapInteraction?.()}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              onMapInteraction?.();
+              return;
+            }
+            if (event.target !== event.currentTarget) return;
             onMapInteraction?.();
-            return;
-          }
-          if (event.target !== event.currentTarget) return;
-          onMapInteraction?.();
-          const offsets: Record<string, MapPoint> = {
-            ArrowLeft: { x: 0.1, y: 0 },
-            ArrowRight: { x: -0.1, y: 0 },
-            ArrowUp: { x: 0, y: 0.1 },
-            ArrowDown: { x: 0, y: -0.1 },
-          };
-          if (offsets[event.key]) {
-            event.preventDefault();
-            const offset = offsets[event.key];
-            setView((v) => constrainMapView({ ...v, x: v.x + offset.x, y: v.y + offset.y }, fit));
-          } else if (['+', '=', '-', 'Home'].includes(event.key)) {
-            event.preventDefault();
-            if (event.key === 'Home') setView(initialMapView);
-            else zoom(event.key === '-' ? 1 / 1.4 : 1.4);
-          }
-        }}
-        onPointerDown={(event) => {
-          if (event.button !== 0) return;
-          onMapInteraction?.();
-          pointers.current.set(event.pointerId, pointFor(event));
-          event.currentTarget.setPointerCapture(event.pointerId);
-        }}
-        onPointerMove={(event) => {
-          if (!pointers.current.has(event.pointerId)) return;
-          const before = [...pointers.current.values()];
-          const previous = pointers.current.get(event.pointerId)!;
-          const next = pointFor(event);
-          pointers.current.set(event.pointerId, next);
-          const after = [...pointers.current.values()];
-          const center = (points: MapPoint[]) => ({
-            x: (points[0].x + points[1].x) / 2,
-            y: (points[0].y + points[1].y) / 2,
-          });
-          if (before.length >= 2) {
-            const rect = event.currentTarget.getBoundingClientRect();
-            const distance = (p: MapPoint[]) =>
-              Math.hypot((p[0].x - p[1].x) * rect.width, (p[0].y - p[1].y) * rect.height);
-            const oldDistance = distance(before);
-            if (oldDistance > 0)
-              setView((v) =>
-                moveMapView(v, center(before), center(after), distance(after) / oldDistance, fit),
-              );
-          } else setView((v) => moveMapView(v, previous, next, 1, fit));
-        }}
-        onPointerUp={release}
-        onPointerCancel={release}
-        onLostPointerCapture={(event) => pointers.current.delete(event.pointerId)}
-      >
-        {!imageFailed && (
-          <>
-            <div
-              className="pointer-events-none absolute"
-              style={{
-                left: `${frame.x * 100}%`,
-                top: `${frame.y * 100}%`,
-                width: `${frame.width * 100}%`,
-                height: `${frame.height * 100}%`,
-              }}
-            >
-              {/* External SVG is displayed as a static image. */}
-              {image.kind === 'tiles' ? (
-                <MapTiles image={image} name={name} onError={() => setImageFailed(true)} />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={image.src}
-                  alt={`${name} の地図`}
-                  draggable={false}
-                  className="h-full w-full"
-                  onLoad={(event) => {
-                    setSvgReady(true);
-                    const img = event.currentTarget;
-                    if (img.naturalWidth && img.naturalHeight)
-                      setRatio(img.naturalWidth / img.naturalHeight);
-                  }}
-                  onError={() => setImageFailed(true)}
-                />
-              )}
-              {image.kind === 'svg' && !svgReady && (
-                <span
-                  role="status"
-                  aria-label="地図画像を読み込み中"
-                  className="absolute top-3 left-3 rounded bg-slate-950/80 px-2 py-1 text-xs text-slate-300"
-                >
-                  地図画像を読み込み中…
-                </span>
-              )}
-            </div>
-            {children(frame, size)}
-          </>
+            const offsets: Record<string, MapPoint> = {
+              ArrowLeft: { x: 0.1, y: 0 },
+              ArrowRight: { x: -0.1, y: 0 },
+              ArrowUp: { x: 0, y: 0.1 },
+              ArrowDown: { x: 0, y: -0.1 },
+            };
+            if (offsets[event.key]) {
+              event.preventDefault();
+              const offset = offsets[event.key];
+              setView((v) => constrainMapView({ ...v, x: v.x + offset.x, y: v.y + offset.y }, fit));
+            } else if (['+', '=', '-', 'Home'].includes(event.key)) {
+              event.preventDefault();
+              if (event.key === 'Home') setView(initialMapView);
+              else zoom(event.key === '-' ? 1 / 1.4 : 1.4);
+            }
+          }}
+          onPointerDown={(event) => {
+            if (event.button !== 0) return;
+            onMapInteraction?.();
+            pointers.current.set(event.pointerId, pointFor(event));
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            if (!pointers.current.has(event.pointerId)) return;
+            const before = [...pointers.current.values()];
+            const previous = pointers.current.get(event.pointerId)!;
+            const next = pointFor(event);
+            pointers.current.set(event.pointerId, next);
+            const after = [...pointers.current.values()];
+            const center = (points: MapPoint[]) => ({
+              x: (points[0].x + points[1].x) / 2,
+              y: (points[0].y + points[1].y) / 2,
+            });
+            if (before.length >= 2) {
+              const rect = event.currentTarget.getBoundingClientRect();
+              const distance = (p: MapPoint[]) =>
+                Math.hypot((p[0].x - p[1].x) * rect.width, (p[0].y - p[1].y) * rect.height);
+              const oldDistance = distance(before);
+              if (oldDistance > 0)
+                setView((v) =>
+                  moveMapView(v, center(before), center(after), distance(after) / oldDistance, fit),
+                );
+            } else setView((v) => moveMapView(v, previous, next, 1, fit));
+          }}
+          onPointerUp={release}
+          onPointerCancel={release}
+          onLostPointerCapture={(event) => pointers.current.delete(event.pointerId)}
+        >
+          {!imageFailed && (
+            <>
+              <div
+                className="pointer-events-none absolute"
+                style={{
+                  left: `${frame.x * 100}%`,
+                  top: `${frame.y * 100}%`,
+                  width: `${frame.width * 100}%`,
+                  height: `${frame.height * 100}%`,
+                }}
+              >
+                {backgroundImage && (
+                  <div aria-hidden="true" className="absolute inset-0 opacity-[0.28]">
+                    {backgroundImage.kind === 'svg' ? (
+                      <MapSvg
+                        image={backgroundImage}
+                        name={`${name} 背景`}
+                        onLoad={ignoreBackgroundEvent}
+                        onError={ignoreBackgroundEvent}
+                      />
+                    ) : (
+                      <MapTiles
+                        image={backgroundImage}
+                        name={`${name} 背景`}
+                        onError={ignoreBackgroundEvent}
+                      />
+                    )}
+                  </div>
+                )}
+                {image.kind === 'tiles' ? (
+                  <MapTiles image={image} name={name} onError={() => setImageFailed(true)} />
+                ) : (
+                  <div className="absolute inset-0">
+                    <MapSvg
+                      image={image}
+                      name={name}
+                      onLoad={(event) => {
+                        setSvgReady(true);
+                        const img = event.currentTarget;
+                        if (img.naturalWidth && img.naturalHeight)
+                          setRatio(img.naturalWidth / img.naturalHeight);
+                      }}
+                      onError={failImage}
+                    />
+                  </div>
+                )}
+                {image.kind === 'svg' && !svgReady && (
+                  <span
+                    role="status"
+                    aria-label="地図画像を読み込み中"
+                    className="absolute top-3 left-3 rounded bg-slate-950/80 px-2 py-1 text-xs text-slate-300"
+                  >
+                    地図画像を読み込み中…
+                  </span>
+                )}
+              </div>
+              {children(frame, size)}
+            </>
+          )}
+        </div>
+        {floorControls && (
+          <div className="pointer-events-none absolute top-2 bottom-16 left-2 z-20 flex max-w-24 flex-col items-start">
+            {floorControls}
+          </div>
         )}
+        {attribution && (
+          <details className="absolute top-2 right-2 z-20 text-xs text-[var(--ui-muted)]">
+            <summary
+              aria-label="地図の出典とライセンス"
+              title="地図の出典とライセンス"
+              className="ml-auto grid size-7 cursor-pointer list-none place-items-center rounded bg-[var(--ui-canvas)]/85 backdrop-blur-sm [&::-webkit-details-marker]:hidden"
+            >
+              ©
+            </summary>
+            <div className="absolute top-9 right-0 w-56 rounded border border-[var(--ui-line)] bg-[var(--ui-canvas)]/95 p-3 leading-5 shadow-sm">
+              {attribution}
+            </div>
+          </details>
+        )}
+        <div
+          aria-label="地図操作"
+          className="absolute right-2 bottom-2 z-20 flex max-w-[calc(100%-1rem)] items-center gap-1 rounded border border-[var(--ui-line)] bg-[var(--ui-canvas)]/85 p-1 shadow-sm backdrop-blur-sm"
+        >
+          <button
+            className="ui-control min-h-9 min-w-9 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+            aria-label="地図を拡大"
+            onClick={() => zoom(1.4)}
+            disabled={view.scale >= 8}
+          >
+            ＋
+          </button>
+          <button
+            className="ui-control min-h-9 min-w-9 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+            aria-label="地図を縮小"
+            onClick={() => zoom(1 / 1.4)}
+            disabled={view.scale <= 1}
+          >
+            −
+          </button>
+          <button
+            className="ui-control min-h-9 text-xs pointer-coarse:min-h-11"
+            onClick={() => {
+              onMapInteraction?.();
+              setView(initialMapView);
+            }}
+          >
+            全体表示
+          </button>
+          <span
+            className="hidden px-1 text-[11px] text-[var(--ui-muted)] sm:inline"
+            aria-live="polite"
+          >
+            {Math.round(view.scale * 100)}%
+          </span>
+          {controls}
+        </div>
       </div>
-      <p id="map-gesture-hint" className="text-xs text-slate-400">
-        地図内：ホイール・ピンチで拡大縮小、ドラッグで移動。ページのスクロールは地図の外で操作。
-      </p>
     </div>
   );
 }

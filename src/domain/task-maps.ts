@@ -7,6 +7,11 @@ export interface TaskMapLayer {
   name: string;
   source: string;
   extents: Extent[];
+  excludeExtents?: Extent[];
+  svgLayer?: string;
+  transform?: number[];
+  tileSize?: number;
+  zoom?: number;
 }
 export interface TaskMap {
   id: string;
@@ -82,6 +87,15 @@ export function projectMapPosition(position: WorldPosition, map: TaskMap, allowO
 }
 
 export function positionOnLayer(position: WorldPosition, layer: TaskMapLayer) {
+  if (
+    layer.excludeExtents?.length &&
+    positionOnLayer(position, {
+      ...layer,
+      extents: layer.excludeExtents,
+      excludeExtents: undefined,
+    })
+  )
+    return false;
   return layer.extents.some(
     (extent) =>
       position.y >= extent.height[0] &&
@@ -100,7 +114,7 @@ export function positionOnLayer(position: WorldPosition, layer: TaskMapLayer) {
 }
 
 export type MapImage =
-  | { kind: 'svg'; src: string }
+  | { kind: 'svg'; src: string; svgLayer?: string; backgroundLayers?: string[] }
   | {
       kind: 'tiles';
       aspectRatio: number;
@@ -108,22 +122,41 @@ export type MapImage =
     };
 
 export function mapImage(map: TaskMap, layerId?: string): MapImage {
-  const source = map.layers?.find((layer) => layer.id === layerId)?.source ?? map.source;
-  if (!map.transform) return { kind: 'svg', src: source };
+  const layer = map.layers?.find((layer) => layer.id === (layerId ?? map.defaultLayer));
+  const source = layer?.source ?? map.source;
+  const transform = layer?.transform ?? map.transform;
+  if (!transform)
+    return {
+      kind: 'svg',
+      src: source,
+      ...(layer?.svgLayer
+        ? {
+            svgLayer: layer.svgLayer,
+            backgroundLayers: [
+              ...new Set(
+                map.layers
+                  ?.filter((entry) => entry.id === 'main' || entry.id === map.defaultLayer)
+                  .flatMap((entry) => (entry.svgLayer ? [entry.svgLayer] : [])),
+              ),
+            ],
+          }
+        : {}),
+    };
   const plane = mapPlane(map);
-  const [scaleX, offsetX, scaleY, offsetY] = map.transform;
-  const scale = 2 ** (map.zoom ?? 2);
+  const [scaleX, offsetX, scaleY, offsetY] = transform;
+  const zoom = layer?.zoom ?? map.zoom ?? 2;
+  const scale = 2 ** zoom;
   const left = (plane.left * scaleX + offsetX) * scale;
   const right = (plane.right * scaleX + offsetX) * scale;
   const top = (plane.top * scaleY + offsetY) * scale;
   const bottom = (plane.bottom * scaleY + offsetY) * scale;
-  const tileSize = map.tileSize ?? 256;
+  const tileSize = layer?.tileSize ?? map.tileSize ?? 256;
   const tiles = [];
   for (let y = Math.floor(top / tileSize); y < Math.ceil(bottom / tileSize); y++) {
     for (let x = Math.floor(left / tileSize); x < Math.ceil(right / tileSize); x++) {
       tiles.push({
         src: source
-          .replace('{z}', String(map.zoom ?? 2))
+          .replace('{z}', String(zoom))
           .replace('{x}', String(x))
           .replace('{y}', String(y)),
         left: (100 * (x * tileSize - left)) / (right - left),

@@ -13,7 +13,10 @@ test('map-wide elimination objectives stay unpinned, while location objectives i
     { id: 'visit', type: 'visit', zones: [{ map, position }] },
     { id: 'pickup', type: 'findQuestItem', possibleLocations: [{ map, positions: [position] }] },
   ];
-  assert.deepEqual(taskPins(objectives, map).map(({ objective }) => objective.id), ['visit', 'pickup']);
+  assert.deepEqual(
+    taskPins(objectives, map, 'Third_Floor').map(({ objective }) => objective.id),
+    ['visit', 'pickup'],
+  );
   assert.equal(objectives.length, 4);
 });
 
@@ -27,20 +30,37 @@ test('Golden Swag places pickup and planting on Customs and leaves handing in un
       { id: 'handoff', maps: [] },
     ],
     map,
+    'Third_Floor',
   );
-  assert.deepEqual(points.map(({ objective, left, top }) => [objective.id, left.toFixed(3), top.toFixed(3)]), [
-    ['pickup', '48.336', '84.022'],
-    ['plant', '48.359', '83.886'],
-  ]);
+  assert.deepEqual(
+    points.map(({ objective, left, top }) => [objective.id, left.toFixed(3), top.toFixed(3)]),
+    [
+      ['pickup', '48.336', '84.022'],
+      ['plant', '48.359', '83.886'],
+    ],
+  );
 });
 
 test('Supply Plans maps its Woods pickup and excludes positions outside the selected SVG', () => {
   const map = '5704e3c2d2720bac5b8b4567';
-  const objectives = [{ id: 'pickup', possibleLocations: [{ map, positions: [
-    { x: -3.322, y: -1.4843, z: -81.1259 },
-    { x: -2000, y: 0, z: 0 },
-  ] }] }];
-  assert.deepEqual(taskPins(objectives, map).map(({ left, top }) => [left.toFixed(3), top.toFixed(3)]), [['46.149', '61.421']]);
+  const objectives = [
+    {
+      id: 'pickup',
+      possibleLocations: [
+        {
+          map,
+          positions: [
+            { x: -3.322, y: -1.4843, z: -81.1259 },
+            { x: -2000, y: 0, z: 0 },
+          ],
+        },
+      ],
+    },
+  ];
+  assert.deepEqual(
+    taskPins(objectives, map).map(({ left, top }) => [left.toFixed(3), top.toFixed(3)]),
+    [['46.149', '61.421']],
+  );
   assert.deepEqual(taskPins(objectives, '56f40101d2720b2a4d8b45d6'), []);
   assert.deepEqual(taskPins(objectives, 'unknown-map'), []);
 });

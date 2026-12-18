@@ -5,6 +5,7 @@ import type { GameSnapshot, GameTask, Objective } from '@/src/domain/game';
 import { taskPins, taskAreas } from '@/src/domain/task-pins';
 import { taskMaps, mapImage } from '@/src/domain/task-maps';
 import MapViewport from './MapViewport';
+import MapFloorControls from './MapFloorControls';
 import MapTaskSelectionTable from './MapTaskSelectionTable';
 import MapPinPopup from './MapPinPopup';
 import { objectiveSummary } from '@/src/domain/objective-summary';
@@ -65,7 +66,11 @@ export default function TaskLocationMap({
   const map = taskMaps[mapId];
   const [chosenLayer, setChosenLayer] = useState('');
   const layerId = chosenLayer || map?.defaultLayer;
-  const layer = map?.layers?.find((entry) => entry.id === layerId);
+  const image = map && mapImage(map, layerId);
+  const backgroundImage =
+    map && image?.kind === 'tiles' && layerId !== map.defaultLayer
+      ? mapImage(map, map.defaultLayer)
+      : undefined;
   const mapName = snapshot.maps.find((entry) => entry.id === mapId)?.name ?? 'マップ';
   const pins = selectedTasks.flatMap((task) =>
     taskPins(task.objectives, mapId, layerId, snapshot).map((pin) => ({ ...pin, task })),
@@ -137,51 +142,72 @@ export default function TaskLocationMap({
         </div>
         <div className="contents">
           <div className="order-1 flex h-[56dvh] min-h-80 min-w-0 flex-col gap-2 lg:col-start-1 lg:row-start-1 lg:row-span-3 lg:h-full lg:min-h-0">
-            {map ? (
+            {map && image ? (
               <>
                 <MapViewport
                   key={`${mapId}:${layerId ?? 'all'}`}
-                  image={mapImage(map, layerId)}
+                  image={image}
+                  backgroundImage={backgroundImage}
                   name={mapName}
                   onMapInteraction={() => setPopupPin(null)}
-                  controls={
+                  attribution={
                     <>
-                      {map.layers && (
-                        <label className="flex min-h-11 items-center gap-2 text-sm">
-                          階層
-                          <select
-                            className="ui-control min-h-11 max-w-52"
-                            value={layerId}
-                            onChange={(event) => {
-                              setChosenLayer(event.target.value);
-                              setPopupPin(null);
-                            }}
+                      地図 ©{' '}
+                      <a
+                        className="underline"
+                        href={map.authorLink}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {map.author}
+                      </a>
+                      {(image.kind === 'svg' || backgroundImage?.kind === 'svg') && (
+                        <>
+                          <br />
+                          <a
+                            className="underline"
+                            href="https://creativecommons.org/licenses/by-nc-sa/4.0/"
+                            target="_blank"
+                            rel="noreferrer"
                           >
-                            {map.layers.map((entry) => (
-                              <option key={entry.id} value={entry.id}>
-                                {entry.name}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
+                            CC BY-NC-SA 4.0
+                          </a>
+                          <br />
+                          階層の表示・濃さを調整
+                        </>
                       )}
-                      <label className="flex min-h-11 items-center gap-2 text-sm">
-                        ピンサイズ
-                        <select
-                          className="ui-control min-h-11"
-                          value={pinSize}
-                          onChange={(event) =>
-                            onPinSizeChange(Number(event.target.value) as MapPinSize)
-                          }
-                        >
-                          {mapPinSizes.map((size, index) => (
-                            <option key={size} value={size}>
-                              {['小', '中', '大'][index]}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
                     </>
+                  }
+                  floorControls={
+                    map.layers && (
+                      <MapFloorControls
+                        layers={map.layers}
+                        selectedId={layerId}
+                        onChange={(id) => {
+                          setChosenLayer(id);
+                          setPopupPin(null);
+                        }}
+                      />
+                    )
+                  }
+                  controls={
+                    <label className="flex items-center gap-1 text-[11px] text-[var(--ui-muted)]">
+                      ピン
+                      <select
+                        aria-label="ピンサイズ"
+                        className="ui-control min-h-9 py-1 text-xs pointer-coarse:min-h-11"
+                        value={pinSize}
+                        onChange={(event) =>
+                          onPinSizeChange(Number(event.target.value) as MapPinSize)
+                        }
+                      >
+                        {mapPinSizes.map((size, index) => (
+                          <option key={size} value={size}>
+                            {['小', '中', '大'][index]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                   }
                 >
                   {(view, size) => {
@@ -311,47 +337,11 @@ export default function TaskLocationMap({
                     );
                   }}
                 </MapViewport>
-                <p className="text-xs text-slate-400">
-                  ↓ 回収 · ◇ 設置／マーク · ◎ 訪問 · ⇢ トランジット · 赤枠 エリア内で撃破{' · '}地図
-                  ©{' '}
-                  <a className="underline" href={map.authorLink} target="_blank" rel="noreferrer">
-                    {map.author}
-                  </a>
-                  {!map.transform && (
-                    <>
-                      {' · '}
-                      <a
-                        className="underline"
-                        href="https://creativecommons.org/licenses/by-nc-sa/4.0/"
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        CC BY-NC-SA 4.0
-                      </a>
-                    </>
-                  )}
-                </p>
               </>
             ) : (
               <div className="flex aspect-[16/9] items-center justify-center rounded border border-[var(--ui-line)] bg-[var(--ui-surface)] p-4 text-center text-sm text-[var(--ui-muted)]">
                 このマップの地図表示は準備中です。タスクは表から選択できます。
               </div>
-            )}
-            {layer && (
-              <p className="text-xs text-slate-400">
-                表示中：{layer.name}。ピンは座標の高さがこの階層に対応する地点のみ表示します。
-              </p>
-            )}
-            {!selectedTasks.length ? (
-              <p className="text-sm text-slate-400">
-                タスクを選ぶと、目標と地点をまとめて確認できます。
-              </p>
-            ) : (
-              !pins.length && (
-                <p className="text-sm text-slate-400">
-                  選択タスクには、表示中の地図・階層に対応する地点がありません。目標は下の一覧で確認できます。
-                </p>
-              )
             )}
           </div>
           {active && (
