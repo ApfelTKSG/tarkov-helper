@@ -8,7 +8,7 @@ export function isTransitObjective(objective: Objective) {
   return (
     objective.type === 'extract' &&
     ((objective.exitStatus?.length === 1 && objective.exitStatus[0] === 'Transition') ||
-      /\btransit\b/i.test(objective.description))
+      /\btransit\b|トランジット/i.test(objective.originalDescription ?? objective.description))
   );
 }
 
@@ -27,7 +27,8 @@ export function objectiveMapLocations(
     const names =
       context?.maps ??
       Object.values(taskMaps).map((map) => ({ id: map.id, name: map.name, englishName: map.name }));
-    const compact = objective.description.replace(/\s/g, '').toLowerCase();
+    const description = objective.originalDescription ?? objective.description;
+    const compact = description.replace(/\s/g, '').toLowerCase();
     const destinations = names.filter(
       (map) =>
         map.id !== mapId &&
@@ -37,7 +38,7 @@ export function objectiveMapLocations(
           return (
             compact.includes(`から${normalized}へ`) ||
             compact.includes(`から${normalized}に`) ||
-            new RegExp(`\\bto\\s+${escaped}(?=\\s*\\(|$|[.,])`, 'i').test(objective.description)
+            new RegExp(`\\bto\\s+${escaped}(?=\\s*\\(|$|[.,])`, 'i').test(description)
           );
         }),
     );

@@ -34,5 +34,9 @@ export function objectivePopupDetails(
     requiredKeys,
     taskKeys,
     foundInRaid: objective.foundInRaid === true,
+    originalInstruction:
+      objective.originalDescription && objective.originalDescription !== objective.description
+        ? objective.originalDescription
+        : undefined,
   };
 }

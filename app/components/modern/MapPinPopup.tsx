@@ -80,6 +80,12 @@ export default function MapPinPopup({
           タスク全体の鍵候補（この目標との対応は未確認）：{details.taskKeys.join(' / ')}
         </p>
       )}
+      {details.originalInstruction && (
+        <details className="text-xs leading-4 text-slate-400">
+          <summary className="cursor-pointer">元の目標文</summary>
+          <p className="mt-1 break-words text-slate-200">{details.originalInstruction}</p>
+        </details>
+      )}
     </div>
   );
 }

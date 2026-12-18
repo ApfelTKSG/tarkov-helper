@@ -1,5 +1,6 @@
 import type { GameSnapshot, GameTask } from './game';
 import type { Profile } from './profiles';
+import { objectiveItemIds } from './display-language.ts';
 
 export function traderTaskLines(allTasks: GameTask[], trader: string) {
   const tasks = allTasks.filter((task) => task.trader === trader);
@@ -48,14 +49,17 @@ export function matchesTask(task: GameTask, query: string, snapshot: GameSnapsho
   const needle = query.normalize('NFKC').toLocaleLowerCase().trim();
   if (!needle) return true;
   const items = task.objectives
-    .flatMap((o) => (o.item ? [o.item] : (o.items ?? [])))
-    .map((id) => snapshot.items[id]);
+    .flatMap(objectiveItemIds)
+    .concat(task.neededKeys?.flatMap((entry) => entry.keys) ?? [])
+    .map((id) => snapshot.items[id] ?? snapshot.questItems?.[id]);
   const text = [
     task.name,
     task.englishName,
     task.id,
-    ...task.objectives.map((o) => o.description),
-    ...items.flatMap((item) => (item ? [item.name, item.englishName, item.shortName] : [])),
+    ...task.objectives.flatMap((o) => [o.description, o.originalDescription]),
+    ...items.flatMap((item) =>
+      item ? [item.name, item.englishName, item.japaneseName, item.shortName] : [],
+    ),
   ]
     .join(' ')
     .normalize('NFKC')

@@ -7,6 +7,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -28,6 +29,14 @@ import {
   subscribe,
   updateDatabase,
 } from '@/src/client/profile-store';
+import { localizedSnapshot, type ItemLanguage } from '@/src/domain/display-language';
+import {
+  subscribeDisplayPreferences,
+  getDisplayPreferences,
+  getServerDisplayPreferences,
+  initializeDisplayPreferences,
+  changeItemLanguage,
+} from '@/src/client/display-preferences';
 
 interface GameContextValue {
   database: ProfileDatabase;
@@ -39,6 +48,9 @@ interface GameContextValue {
   error: string;
   storageError: string;
   notices: string[];
+  itemLanguage: ItemLanguage;
+  changeItemLanguage: (language: ItemLanguage) => void;
+  displayPreferencesError: string;
   edit: (update: (profile: Profile) => Profile) => boolean;
   changeMode: (mode: GameMode) => void;
   chooseProfile: (id: string) => void;
@@ -56,6 +68,11 @@ async function getJson(path: string, signal: AbortSignal) {
 
 export function GameProvider({ children }: { children: ReactNode }) {
   const store = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const display = useSyncExternalStore(
+    subscribeDisplayPreferences,
+    getDisplayPreferences,
+    getServerDisplayPreferences,
+  );
   const profile = store.database.profiles[store.database.selectedId];
   const [data, setData] = useState<{
     snapshot: GameSnapshot | null;
@@ -65,6 +82,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }>({ snapshot: null, manifest: null, error: '', profileId: '' });
   const [check, setCheck] = useState(0);
   useEffect(initializeStore, []);
+  useEffect(initializeDisplayPreferences, []);
   const { id, mode, seasonId, pinnedRevision, dataRevision } = profile;
   useEffect(() => {
     if (!store.ready) return;
@@ -118,7 +136,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
       })),
     [id],
   );
-  const snapshot = data.profileId === id ? data.snapshot : null;
+  const sourceSnapshot = data.profileId === id ? data.snapshot : null;
+  const snapshot = useMemo(
+    () => sourceSnapshot && localizedSnapshot(sourceSnapshot, display.itemLanguage),
+    [sourceSnapshot, display.itemLanguage],
+  );
   const effectiveTraders = Object.fromEntries(
     (snapshot?.traders ?? []).map((trader) => [
       trader.id,
@@ -157,6 +179,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
         error: data.error,
         storageError: store.error,
         notices: store.notices,
+        itemLanguage: display.itemLanguage,
+        changeItemLanguage,
+        displayPreferencesError: display.error,
         edit,
         availability,
         changeMode: (mode) => {

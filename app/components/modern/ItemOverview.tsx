@@ -79,7 +79,7 @@ export default function ItemOverview({
             entry.title,
             ...entry.items.flatMap((id) => {
               const item = snapshot.items[id];
-              return [id, item?.name, item?.englishName, item?.shortName];
+              return [id, item?.name, item?.englishName, item?.japaneseName, item?.shortName];
             }),
             ...entry.demands.map((demand) => demand.taskName),
           ]
