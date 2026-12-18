@@ -323,7 +323,7 @@ export default function TaskLocationMap({
                   }
                   controls={
                     <label className="flex items-center gap-1 text-[11px] text-[var(--ui-muted)]">
-                      ピン
+                      <span className="hidden sm:inline">ピン</span>
                       <select
                         aria-label="ピンサイズ"
                         className="ui-control min-h-9 py-1 text-xs pointer-coarse:min-h-11"

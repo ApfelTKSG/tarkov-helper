@@ -1,6 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 import type { MapImage } from '@/src/domain/task-maps';
 import MapTiles from './MapTiles';
 import MapSvg from './MapSvg';
@@ -40,6 +48,8 @@ export default function MapViewport({
   const pointers = useRef(new Map<number, MapPoint>());
   const [size, setSize] = useState<MapSize>({ width: 800, height: 533 });
   const [view, setView] = useState(initialMapView);
+  const [controlsOpen, setControlsOpen] = useState(true);
+  const controlsId = useId();
   const imageId =
     image.kind === 'svg' ? `${image.src}#${image.svgLayer ?? ''}` : (image.tiles[0]?.src ?? '');
   const [failedImage, setFailedImage] = useState<string>();
@@ -260,37 +270,56 @@ export default function MapViewport({
           className="absolute right-2 bottom-2 z-20 flex max-w-[calc(100%-1rem)] items-center gap-1 rounded border border-[var(--ui-line)] bg-[var(--ui-canvas)]/85 p-1 shadow-sm backdrop-blur-sm"
         >
           <button
-            className="ui-control min-h-9 min-w-9 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-            aria-label="地図を拡大"
-            onClick={() => zoom(1.4)}
-            disabled={view.scale >= 8}
+            type="button"
+            aria-label={controlsOpen ? '地図操作を折りたたむ' : '地図操作を開く'}
+            aria-expanded={controlsOpen}
+            aria-controls={controlsId}
+            title={controlsOpen ? '地図操作を折りたたむ' : '地図操作を開く'}
+            className="ui-control min-h-9 min-w-7 px-1 text-lg pointer-coarse:min-h-11 pointer-coarse:min-w-9"
+            onClick={() => setControlsOpen((open) => !open)}
           >
-            ＋
+            {controlsOpen ? '›' : '‹'}
           </button>
-          <button
-            className="ui-control min-h-9 min-w-9 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-            aria-label="地図を縮小"
-            onClick={() => zoom(1 / 1.4)}
-            disabled={view.scale <= 1}
+          <div
+            id={controlsId}
+            hidden={!controlsOpen}
+            className={controlsOpen ? 'flex min-w-0 items-center gap-1' : 'hidden'}
           >
-            −
-          </button>
-          <button
-            className="ui-control min-h-9 text-xs pointer-coarse:min-h-11"
-            onClick={() => {
-              onMapInteraction?.();
-              setView(initialMapView);
-            }}
-          >
-            全体表示
-          </button>
-          <span
-            className="hidden px-1 text-[11px] text-[var(--ui-muted)] sm:inline"
-            aria-live="polite"
-          >
-            {Math.round(view.scale * 100)}%
-          </span>
-          {controls}
+            <button
+              className="ui-control min-h-9 min-w-9 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+              aria-label="地図を拡大"
+              onClick={() => zoom(1.4)}
+              disabled={view.scale >= 8}
+            >
+              ＋
+            </button>
+            <button
+              className="ui-control min-h-9 min-w-9 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+              aria-label="地図を縮小"
+              onClick={() => zoom(1 / 1.4)}
+              disabled={view.scale <= 1}
+            >
+              −
+            </button>
+            <button
+              aria-label="全体表示"
+              className="ui-control min-h-9 text-xs pointer-coarse:min-h-11"
+              onClick={() => {
+                onMapInteraction?.();
+                setView(initialMapView);
+              }}
+            >
+              <span className="sm:hidden">全体</span>
+              <span className="hidden sm:inline">全体表示</span>
+            </button>
+            <span
+              className="hidden px-1 text-[11px] text-[var(--ui-muted)] sm:inline"
+              aria-live="polite"
+            >
+              {Math.round(view.scale * 100)}%
+            </span>
+            {controls}
+          </div>
         </div>
       </div>
     </div>
