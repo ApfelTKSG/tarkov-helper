@@ -9,6 +9,7 @@ export default function MapTaskSelectionTable({
   mapId,
   selectedIds,
   onToggle,
+  onDetails,
   highlightedTask,
   onHover,
   onFocusTask,
@@ -18,6 +19,7 @@ export default function MapTaskSelectionTable({
   mapId: string;
   selectedIds: string[];
   onToggle: (id: string) => void;
+  onDetails: (id: string) => void;
   highlightedTask: string;
   onHover: (id: string) => void;
   onFocusTask: (id: string) => void;
@@ -104,10 +106,22 @@ export default function MapTaskSelectionTable({
                   <span className="text-xs text-[var(--ui-muted)]">
                     {snapshot.traders.find((trader) => trader.id === task.trader)?.name}
                   </span>
+                  <button
+                    type="button"
+                    aria-label={`${task.name} の詳細`}
+                    aria-haspopup="dialog"
+                    className="ui-control mt-1 block min-h-11 px-3 text-xs"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onDetails(task.id);
+                    }}
+                  >
+                    詳細
+                  </button>
                 </td>
                 <td className="px-2 py-3 align-top text-xs leading-5 break-words text-[var(--ui-muted)]">
                   <p className="line-clamp-3" title={summary}>
-                    {summary || '目標はタスクを選択して確認'}
+                    {summary || '目標は詳細で確認'}
                   </p>
                   {targetNotes.map((note) => (
                     <p key={note} title={note} className="mt-1 line-clamp-2 text-[var(--ui-text)]">
