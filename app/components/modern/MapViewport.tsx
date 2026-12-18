@@ -69,6 +69,7 @@ export default function MapViewport({
     const element = viewport.current;
     if (!element) return;
     const wheel = (event: WheelEvent) => {
+      if (event.target instanceof Element && event.target.closest('[data-map-popup]')) return;
       event.preventDefault();
       const rect = element.getBoundingClientRect();
       const point = {
@@ -134,7 +135,10 @@ export default function MapViewport({
           aria-label={`${name} の地図。矢印キーで移動、プラス・マイナスで拡大縮小、Homeで全体表示`}
           tabIndex={0}
           className={`absolute inset-0 isolate touch-none overflow-hidden rounded border border-[var(--ui-line)] bg-slate-950 select-none ${view.scale > 1 ? 'cursor-grab active:cursor-grabbing' : ''}`}
-          onWheelCapture={() => onMapInteraction?.()}
+          onWheelCapture={(event) => {
+            if (event.target instanceof Element && event.target.closest('[data-map-popup]')) return;
+            onMapInteraction?.();
+          }}
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
               onMapInteraction?.();

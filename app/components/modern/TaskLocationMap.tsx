@@ -8,7 +8,7 @@ import MapViewport from './MapViewport';
 import MapFloorControls from './MapFloorControls';
 import MapTaskSelectionTable from './MapTaskSelectionTable';
 import MapPinPopup from './MapPinPopup';
-import { objectiveSummary } from '@/src/domain/objective-summary';
+import { objectivePopupDetails } from '@/src/domain/objective-popup';
 import { isTransitObjective } from '@/src/domain/objective-map-locations';
 import { layoutMapPins, mapPinSizes, type MapPinSize } from '@/src/domain/map-viewport';
 
@@ -484,12 +484,12 @@ export default function TaskLocationMap({
                             anchor={{ x: popupGroup.x, y: popupGroup.y, height: popupGroup.height }}
                             size={size}
                             label={markerStyle(active.objective).label}
-                            summary={
-                              active.objective.type === 'shoot' &&
-                              active.objective.targetNames?.length
-                                ? `${active.objective.targetNames.join(' / ')} × ${active.objective.count ?? 1}`
-                                : objectiveSummary(active.objective, snapshot)
-                            }
+                            details={objectivePopupDetails(
+                              active.objective,
+                              active.task,
+                              snapshot,
+                              mapId,
+                            )}
                             taskName={active.task.name}
                             onClose={() => setPopupPin(null)}
                           />
