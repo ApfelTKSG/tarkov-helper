@@ -7,7 +7,7 @@ import {
   mapImage,
   positionOnLayer,
 } from '../src/domain/task-maps.ts';
-import { taskPins } from '../src/domain/task-pins.ts';
+import { taskPins, taskAreas } from '../src/domain/task-pins.ts';
 import { visibleMap } from '../src/domain/maps.ts';
 
 const factory = '55f2d3fd4bdc2d5f408b4567';
@@ -187,4 +187,86 @@ test('every published SVG floor is selectable, with tile images for floors absen
       }
     }
   }
+});
+
+test('all floors keep their pins while only matching heights are marked on-layer', () => {
+  const floors = [
+    ['main', 23],
+    ['First_Floor', 28],
+    ['Second_Floor', 35],
+  ];
+  const objectives = floors.map(([id, y], index) => ({
+    id,
+    type: 'findQuestItem',
+    possibleLocations: [{ map: interchange, positions: [{ x: index * 10, z: 0, y }] }],
+  }));
+  for (const [floor] of floors) {
+    const pins = taskPins(objectives, interchange, floor, undefined, true);
+    assert.equal(pins.length, 3);
+    assert.deepEqual(
+      pins.filter((pin) => pin.onLayer).map((pin) => pin.objective.id),
+      [floor],
+    );
+    assert.deepEqual(
+      pins.map(({ left, top }) => [left, top]),
+      taskPins(objectives, interchange, 'main', undefined, true).map(({ left, top }) => [
+        left,
+        top,
+      ]),
+    );
+  }
+});
+
+test('overlapping locations prefer an on-layer match regardless of source order', () => {
+  for (const heights of [
+    [28, 35],
+    [35, 28],
+  ]) {
+    const target = {
+      id: 'pickup',
+      type: 'findQuestItem',
+      possibleLocations: [{ map: interchange, positions: heights.map((y) => ({ x: 0, z: 0, y })) }],
+    };
+    const pins = taskPins([target], interchange, 'First_Floor', undefined, true);
+    assert.equal(pins.length, 1);
+    assert.equal(pins[0].onLayer, true);
+  }
+});
+
+test('area objectives remain visible on other floors without inventing map-wide kill pins', () => {
+  const target = {
+    id: 'area',
+    type: 'shoot',
+    zones: [
+      {
+        map: interchange,
+        position: { x: 0, z: 0, y: 28 },
+        bottom: 25,
+        top: 33,
+        outline: [
+          { x: 0, z: 0, y: 28 },
+          { x: 10, z: 0, y: 28 },
+          { x: 0, z: 10, y: 28 },
+        ],
+      },
+    ],
+  };
+  for (const floor of ['First_Floor', 'Second_Floor']) {
+    const pins = taskPins([target], interchange, floor, undefined, true);
+    const areas = taskAreas([target], interchange, floor, true);
+    assert.equal(pins.length, 1);
+    assert.equal(areas.length, 1);
+    assert.equal(pins[0].onLayer, floor === 'First_Floor');
+    assert.equal(areas[0].onLayer, floor === 'First_Floor');
+  }
+  assert.deepEqual(
+    taskPins(
+      [{ id: 'kill', type: 'shoot', maps: [interchange] }],
+      interchange,
+      'First_Floor',
+      undefined,
+      true,
+    ),
+    [],
+  );
 });

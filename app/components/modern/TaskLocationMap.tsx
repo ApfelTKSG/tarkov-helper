@@ -71,10 +71,10 @@ export default function TaskLocationMap({
       : undefined;
   const mapName = snapshot.maps.find((entry) => entry.id === mapId)?.name ?? 'マップ';
   const pins = selectedTasks.flatMap((task) =>
-    taskPins(task.objectives, mapId, layerId, snapshot).map((pin) => ({ ...pin, task })),
+    taskPins(task.objectives, mapId, layerId, snapshot, true).map((pin) => ({ ...pin, task })),
   );
   const areas = selectedTasks.flatMap((task) =>
-    taskAreas(task.objectives, mapId, layerId).map((area) => ({ ...area, task })),
+    taskAreas(task.objectives, mapId, layerId, true).map((area) => ({ ...area, task })),
   );
   const objectivesWithPins = new Set(
     [...pins, ...areas].map(({ task, objective }) => objectiveKey(task, objective)),
@@ -255,7 +255,7 @@ export default function TaskLocationMap({
                                   {objective.description}
                                   {!objectivesWithPins.has(key) && (
                                     <span className="text-xs text-slate-400">
-                                      （表示中の地図・階層にピンなし）
+                                      （地図上の地点なし）
                                     </span>
                                   )}
                                 </button>
@@ -368,8 +368,9 @@ export default function TaskLocationMap({
                               height: `${view.height * 100}%`,
                             }}
                           >
-                            {areas.map(({ task, objective, points }, index) => (
+                            {areas.map(({ task, objective, points, onLayer }, index) => (
                               <polygon
+                                opacity={onLayer ? 1 : 0.28}
                                 key={`${task.id}:${objective.id}:${index}`}
                                 points={points
                                   .map((point) => `${point.left},${point.top}`)
@@ -402,6 +403,7 @@ export default function TaskLocationMap({
                             style={{
                               left: `${(view.x + (pin.left / 100) * view.width) * 100}%`,
                               top: `${(view.y + (pin.top / 100) * view.height) * 100}%`,
+                              opacity: pin.onLayer ? 1 : 0.28,
                             }}
                           />
                         ))}
@@ -419,9 +421,11 @@ export default function TaskLocationMap({
                             >
                               {[
                                 ...new Map(
-                                  group.map((pin) => [objectiveKey(pin.task, pin.objective), pin]),
+                                  [...group]
+                                    .sort((a, b) => Number(a.onLayer) - Number(b.onLayer))
+                                    .map((pin) => [objectiveKey(pin.task, pin.objective), pin]),
                                 ).values(),
-                              ].map(({ task, objective, left, top }) => {
+                              ].map(({ task, objective, left, top, onLayer }) => {
                                 const style = markerStyle(objective);
                                 const key = objectiveKey(task, objective);
                                 return (
@@ -434,10 +438,12 @@ export default function TaskLocationMap({
                                       popupPin.left === left &&
                                       popupPin.top === top
                                     }
-                                    className="grid shrink-0 place-items-center rounded-full border border-neutral-300/50 bg-neutral-950/60 font-bold text-neutral-200/80 opacity-70 hover:opacity-100 aria-pressed:border-white aria-pressed:text-white aria-pressed:opacity-100 aria-pressed:ring-1 aria-pressed:ring-white/80"
+                                    className="grid shrink-0 place-items-center rounded-full border border-neutral-300/50 bg-neutral-950/60 font-bold text-neutral-200/80 aria-pressed:border-white aria-pressed:text-white aria-pressed:ring-1 aria-pressed:ring-white/80"
+                                    data-map-layer={onLayer ? 'current' : 'other'}
                                     style={{
                                       width: pinSize,
                                       height: pinSize,
+                                      opacity: onLayer ? 1 : 0.28,
                                       fontSize: pinSize === 24 ? 12 : pinSize === 32 ? 14 : 18,
                                     }}
                                     onPointerDown={(event) => event.stopPropagation()}
