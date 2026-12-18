@@ -5,6 +5,7 @@ export interface GameItem {
   id: string;
   name: string;
   englishName?: string;
+  japaneseName?: string;
   shortName?: string;
   iconLink?: string;
   wikiLink?: string;
@@ -19,6 +20,7 @@ export interface Objective {
   id: string;
   type: string;
   description: string;
+  originalDescription?: string;
   count?: number | null;
   optional?: boolean;
   foundInRaid?: boolean;
@@ -99,7 +101,7 @@ export interface GameSnapshot {
   tasks: GameTask[];
   traders: GameTrader[];
   items: Record<string, GameItem>;
-  questItems?: Record<string, { id: string; name: string }>;
+  questItems?: Record<string, GameItem>;
   stations: { id: string; name: string; normalizedName: string; levels: StationLevel[] }[];
   maps: ({ id: string; name: string; englishName: string } & MapLocations)[];
   prestige: {

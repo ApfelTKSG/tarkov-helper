@@ -17,6 +17,7 @@ import TraderDashboard from './TraderDashboard';
 import MapTasks from './MapTasks';
 import MapOverview from './MapOverview';
 import ProfileControls from './ProfileControls';
+import LanguageSettings from './LanguageSettings';
 
 import WorkspaceHeader, { type WorkspaceSection } from './WorkspaceHeader';
 export type { WorkspaceSection } from './WorkspaceHeader';
@@ -143,7 +144,10 @@ export default function GameWorkspace({
           (section === 'home' ? (
             <MapOverview />
           ) : section === 'settings' ? (
-            <ProfileControls hidePlayerLevel expanded />
+            <>
+              <LanguageSettings />
+              <ProfileControls hidePlayerLevel expanded />
+            </>
           ) : section.startsWith('hideout') ? (
             <HideoutView firOnly={section === 'hideout-fir'} />
           ) : section === 'maps' ? (
