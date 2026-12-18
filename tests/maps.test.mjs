@@ -2,6 +2,35 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { taskMapIds, visibleMap } from '../src/domain/maps.ts';
 import { createProfile } from '../src/domain/profiles.ts';
+import { taskPins } from '../src/domain/task-pins.ts';
+
+test('Golden Swag places pickup and planting on Customs and leaves handing in unpinned', () => {
+  const map = '56f40101d2720b2a4d8b45d6';
+  const pickup = { x: 180.8072, y: 6.7378, z: 150.0781 };
+  const points = taskPins(
+    [
+      { id: 'pickup', possibleLocations: [{ map, positions: [pickup, pickup] }] },
+      { id: 'plant', zones: [{ map, position: { x: 180.56, y: 6.79, z: 149.34 } }] },
+      { id: 'handoff', maps: [] },
+    ],
+    map,
+  );
+  assert.deepEqual(points.map(({ objective, left, top }) => [objective.id, left.toFixed(3), top.toFixed(3)]), [
+    ['pickup', '48.336', '84.022'],
+    ['plant', '48.359', '83.886'],
+  ]);
+});
+
+test('Supply Plans maps its Woods pickup and excludes positions outside the selected SVG', () => {
+  const map = '5704e3c2d2720bac5b8b4567';
+  const objectives = [{ id: 'pickup', possibleLocations: [{ map, positions: [
+    { x: -3.322, y: -1.4843, z: -81.1259 },
+    { x: -2000, y: 0, z: 0 },
+  ] }] }];
+  assert.deepEqual(taskPins(objectives, map).map(({ left, top }) => [left.toFixed(3), top.toFixed(3)]), [['46.149', '61.421']]);
+  assert.deepEqual(taskPins(objectives, '56f40101d2720b2a4d8b45d6'), []);
+  assert.deepEqual(taskPins(objectives, 'unknown-map'), []);
+});
 
 test('map planning combines task and required objective maps and removes excluded maps', () => {
   const task = {

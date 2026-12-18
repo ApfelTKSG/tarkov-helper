@@ -9,6 +9,12 @@ export interface GameItem {
   iconLink?: string;
   wikiLink?: string;
 }
+export interface WorldPosition {
+  x: number;
+  y: number;
+  z: number;
+}
+
 export interface Objective {
   id: string;
   type: string;
@@ -19,6 +25,8 @@ export interface Objective {
   item?: string;
   items?: string[];
   maps?: string[];
+  possibleLocations?: { map: string; positions: WorldPosition[] }[];
+  zones?: { map: string; position?: WorldPosition }[];
   markerItem?: string;
   requiredKeys?: string[][];
   weapons?: string[];

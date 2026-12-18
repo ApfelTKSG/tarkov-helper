@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { useGame } from '@/app/context/GameContext';
 import type { GameTask } from '@/src/domain/game';
 import { taskMapIds } from '@/src/domain/maps';
+import { svgMaps } from '@/src/domain/task-pins';
 import { matchesPrestige } from '@/src/domain/prestige';
 import { visibleTrader } from '@/src/domain/traders';
 import { isActionable } from '@/src/domain/trader-dashboard';
@@ -12,11 +13,13 @@ import { toggleTaskCompletion } from '@/src/domain/task-reputation';
 import TaskTable from './TaskTable';
 import Toast from './Toast';
 import RaidPackingList from './RaidPackingList';
+import TaskLocationMap from './TaskLocationMap';
 
 const control = 'ui-control';
 export default function MapTasks() {
   const { snapshot, profile, availability, edit } = useGame();
   const [map, setMap] = useState('');
+  const [mapView, setMapView] = useState(false);
   const [query, setQuery] = useState('');
   const [toast, setToast] = useState<{ id: number; message: string; undo?: GameTask } | null>(null);
   const serial = useRef(0);
@@ -66,6 +69,7 @@ export default function MapTasks() {
               aria-pressed={map === choice.id}
               onClick={() => {
                 setMap(choice.id);
+                if (!svgMaps[choice.id]) setMapView(false);
               }}
               className={`${control} shrink-0 ${map === choice.id ? 'border-sky-400 text-sky-200' : 'text-slate-400'}`}
             >
@@ -97,8 +101,13 @@ export default function MapTasks() {
           onChange={(event) => setQuery(event.target.value)}
         />
         <span className="text-xs text-slate-500">{tasks.length}件</span>
+        {svgMaps[map] && (
+          <button type="button" className={`${control} min-h-11`} aria-pressed={mapView} onClick={() => setMapView(!mapView)}>
+            {mapView ? '一覧に戻る' : 'SVG地図を表示'}
+          </button>
+        )}
       </div>
-      <TaskTable
+      {mapView ? <TaskLocationMap key={map} mapId={map} tasks={tasks} /> : <TaskTable
         tasks={tasks}
         showTrader
         onSaved={notify}
@@ -110,7 +119,7 @@ export default function MapTasks() {
               complete ? undefined : task,
             );
         }}
-      />
+      />}
       {toast && (
         <Toast
           key={toast.id}
