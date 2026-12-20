@@ -2,7 +2,7 @@
 
 `/story`で章を選び、`sourceQuestId`ごとにまとめたタスクを進行中に指定する。目標は一つずつ完了・取り消し可能。必須目標がすべて完了すると収録分のタスクを完了扱いにする。必須目標のないタスクは全目標を基準にする。次のタスクを自動で受注・解放しない。列記順だけをゲーム内の依存関係と解釈しない。
 
-データは既存の `src/data/progression-overlay-fallback.json` の `storyChapters` を抜き出した `src/domain/story-catalog.json`。2026-10-07生成の1.133、10章430目標。出典とMIT著作権表示を保持し、公開物にも `public/story-data-license.txt` を同梱する。目標文は取得できた原文を使う。日本語訳や章画像を捏造しない。略称アイコンを章の表示順に並べる。部分収録の章には注意を表示する。ゲームモード別のカバレッジは未検証。
+データは既存の `src/data/progression-overlay-fallback.json` の `storyChapters` を抜き出した `src/domain/story-catalog.json`。2026-10-07生成の1.133、10章430目標。出典とMIT著作権表示を保持し、公開物にも `public/story-data-license.txt` を同梱する。目標文は取得できた原文を使う。日本語訳を推測で補わない。章アイコンは章の表示順に並べる。部分収録の章には注意を表示する。ゲームモード別のカバレッジは未検証。
 
 目標の所属する途中タスクが不明なら、他の不明目標とまとめない。章名や途中タスク名を推測で付けず、途中タスクは「タスク N」と掲載順を示す。分岐を自動選択・無効化しない。章全体のゲーム内完了やアクセス解放を、部分的な目標の消化から推定しない。
 
@@ -11,3 +11,7 @@
 マップは目標文の明示的な場所表現（例：on Woods、Escape Ground Zero）から対応を読み取る。単に文中にマップ名があるだけでは推定しない。未収録はストーリー画面でユーザーが確認したマップを登録できる。複数マップの登録、登録解除、データの判定への復帰に対応する。座標は未収録なのでピンを作らない。Icebreakerのアクセス設定も適用する。
 
 進捗はプロフィール別の `storyTasks`、`storyObjectives`、`storyObjectiveMaps` に保存する。キーは章IDを含めて衝突を防ぐ。通常の `tasks` や `objectiveCounts`、信頼度や報酬を変更しない。マップ用GameTaskアダプターは画面内だけで使い、APIスナップショットや通常タスクのデータには混ぜない。既存のバックアップに含まれ、セルフワイプでリセットする。未知の目標IDの保存値は将来のカタログ更新に備えて保持する。
+
+## 章アイコン
+
+`public/images/story/` はEscape from Tarkovの章専用アイコン（© Battlestate Games Limited）。確認した配布元は [Tarkov Questing Companion](https://github.com/szepiz/tarkov-questing-companion/tree/a7ad1b865a9e8b85c7f2a624a28993c6e2838683/images)。全10章分を固定リビジョンから無加工で保存し、元URLは `src/domain/story-images.json` に記録する。配布元では拡張子pngだが実体はWebPなので、実体に合わせた拡張子で保存している。元のゲーム画像の著作権は、補完データのMITライセンスとは別。表示下部にも帰属と出典を示す。

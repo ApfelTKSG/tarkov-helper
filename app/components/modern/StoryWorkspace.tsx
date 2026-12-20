@@ -204,7 +204,7 @@ export default function StoryWorkspace() {
       <p className="text-xs text-[var(--ui-muted)]">
         データ：tarkov-data-overlay {storyCatalog.source.version}（
         {storyCatalog.source.generated.slice(0, 10)}
-        ）。章画像は未収録のため章名の略称で表示しています。ゲームモードによる差分は未検証です。
+        ）。章アイコン © Battlestate Games。ゲームモードによる差分は未検証です。
         <a
           href="https://github.com/tarkovtracker-org/tarkov-data-overlay"
           className="ml-1 underline"
@@ -220,6 +220,14 @@ export default function StoryWorkspace() {
           rel="noreferrer"
         >
           MITライセンス
+        </a>
+        <a
+          className="ml-2 underline"
+          href="https://github.com/szepiz/tarkov-questing-companion/tree/a7ad1b865a9e8b85c7f2a624a28993c6e2838683/images"
+          target="_blank"
+          rel="noreferrer"
+        >
+          画像の出典
         </a>
       </p>
     </div>

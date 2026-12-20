@@ -1,0 +1,47 @@
+{
+  "copyright": "Escape from Tarkov story chapter artwork © Battlestate Games Limited",
+  "repository": "https://github.com/szepiz/tarkov-questing-companion",
+  "commit": "a7ad1b865a9e8b85c7f2a624a28993c6e2838683",
+  "images": {
+    "accidental-witness": {
+      "file": "/images/story/accidental-witness.webp",
+      "url": "https://raw.githubusercontent.com/szepiz/tarkov-questing-companion/a7ad1b865a9e8b85c7f2a624a28993c6e2838683/images/story_accidental-witness_icon.png"
+    },
+    "batya": {
+      "file": "/images/story/batya.webp",
+      "url": "https://raw.githubusercontent.com/szepiz/tarkov-questing-companion/a7ad1b865a9e8b85c7f2a624a28993c6e2838683/images/story_batya_icon.png"
+    },
+    "blue-fire": {
+      "file": "/images/story/blue-fire.webp",
+      "url": "https://raw.githubusercontent.com/szepiz/tarkov-questing-companion/a7ad1b865a9e8b85c7f2a624a28993c6e2838683/images/story_blue-fire_icon.png"
+    },
+    "boreas": {
+      "file": "/images/story/boreas.webp",
+      "url": "https://raw.githubusercontent.com/szepiz/tarkov-questing-companion/a7ad1b865a9e8b85c7f2a624a28993c6e2838683/images/story_boreas_icon.png"
+    },
+    "falling-skies": {
+      "file": "/images/story/falling-skies.webp",
+      "url": "https://raw.githubusercontent.com/szepiz/tarkov-questing-companion/a7ad1b865a9e8b85c7f2a624a28993c6e2838683/images/story_falling-skies_icon.png"
+    },
+    "the-labyrinth": {
+      "file": "/images/story/the-labyrinth.webp",
+      "url": "https://raw.githubusercontent.com/szepiz/tarkov-questing-companion/a7ad1b865a9e8b85c7f2a624a28993c6e2838683/images/story_the-labyrinth_icon.png"
+    },
+    "the-ticket": {
+      "file": "/images/story/the-ticket.webp",
+      "url": "https://raw.githubusercontent.com/szepiz/tarkov-questing-companion/a7ad1b865a9e8b85c7f2a624a28993c6e2838683/images/story_the-ticket_icon.png"
+    },
+    "the-unheard": {
+      "file": "/images/story/the-unheard.webp",
+      "url": "https://raw.githubusercontent.com/szepiz/tarkov-questing-companion/a7ad1b865a9e8b85c7f2a624a28993c6e2838683/images/story_the-unheard_icon.png"
+    },
+    "they-are-already-here": {
+      "file": "/images/story/they-are-already-here.webp",
+      "url": "https://raw.githubusercontent.com/szepiz/tarkov-questing-companion/a7ad1b865a9e8b85c7f2a624a28993c6e2838683/images/story_they-are-already-here_icon.png"
+    },
+    "tour": {
+      "file": "/images/story/tour.webp",
+      "url": "https://raw.githubusercontent.com/szepiz/tarkov-questing-companion/a7ad1b865a9e8b85c7f2a624a28993c6e2838683/images/story_tour_icon.png"
+    }
+  }
+}
