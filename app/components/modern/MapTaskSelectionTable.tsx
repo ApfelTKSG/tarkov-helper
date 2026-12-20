@@ -53,6 +53,9 @@ export default function MapTaskSelectionTable({
         <tbody className="divide-y divide-[var(--ui-line)]">
           {tasks.map((task) => {
             const id = `map-task-${task.id}`;
+            const rowLabel = task.story
+              ? `${task.name}: ${task.objectives[0]?.description}`
+              : task.name;
             const objectives = task.objectives.filter(
               (objective) =>
                 !objective.optional &&
@@ -101,7 +104,7 @@ export default function MapTaskSelectionTable({
                     <input
                       id={id}
                       type="checkbox"
-                      aria-label={`${task.name} を今回のレイドで進める`}
+                      aria-label={`${rowLabel} を今回のレイドで進める`}
                       checked={selectedIds.includes(task.id)}
                       onChange={() => onToggle(task.id)}
                       className="size-4 accent-[var(--ui-accent)]"
@@ -111,7 +114,9 @@ export default function MapTaskSelectionTable({
                 <td className="px-2 py-3 align-top break-words">
                   <span className="block font-medium">{task.name}</span>
                   <span className="text-xs text-[var(--ui-muted)]">
-                    {snapshot.traders.find((trader) => trader.id === task.trader)?.name}
+                    {task.story
+                      ? `ストーリー · タスク ${task.story.taskIndex}`
+                      : snapshot.traders.find((trader) => trader.id === task.trader)?.name}
                   </span>
                 </td>
                 <td className="px-2 py-3 align-top text-xs leading-5 break-words text-[var(--ui-muted)]">
@@ -128,7 +133,7 @@ export default function MapTaskSelectionTable({
                   <div className="flex items-center justify-end gap-1">
                     <button
                       type="button"
-                      aria-label={`${task.name} の詳細`}
+                      aria-label={`${rowLabel} の詳細`}
                       aria-haspopup="dialog"
                       className="ui-control min-h-11 w-11 shrink-0 px-1 text-xs"
                       onClick={(event) => {
@@ -140,8 +145,10 @@ export default function MapTaskSelectionTable({
                     </button>
                     <button
                       type="button"
-                      aria-label={`${task.name} を完了として記録`}
-                      title="タスク全体を完了として記録"
+                      aria-label={`${rowLabel} を完了として記録`}
+                      title={
+                        task.story ? 'この目標だけを完了として記録' : 'タスク全体を完了として記録'
+                      }
                       disabled={completionDisabled}
                       className="ui-control min-h-11 w-11 shrink-0 px-1 text-xs text-emerald-300"
                       onClick={(event) => {

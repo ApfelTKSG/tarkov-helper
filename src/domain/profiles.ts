@@ -3,6 +3,9 @@ import type { GameMode, GameSnapshot } from './game';
 
 export const STORAGE_KEY = 'tarkov-helper-profiles-v1';
 export interface Profile extends ProgressProfile {
+  storyTasks?: Record<string, 'active' | 'paused'>;
+  storyObjectives?: Record<string, boolean>;
+  storyObjectiveMaps?: Record<string, string[]>;
   /** Exact deltas already applied; absent legacy entries are never backfilled. */
   taskReputation?: Record<string, Record<string, number>>;
   taskStateBeforeCompletion?: Record<string, 'unstarted' | 'active' | 'failed'>;
@@ -212,8 +215,33 @@ export function parseDatabase(text: string): ProfileDatabase {
           profile[key].every((id) => typeof id === 'string' && safeKey(id)),
         `${key}が不正です`,
       );
-    for (const key of ['confirmedRequirements', 'confirmedAvailable', 'accessUnlocks'])
+    for (const key of [
+      'confirmedRequirements',
+      'confirmedAvailable',
+      'accessUnlocks',
+      'storyObjectives',
+    ])
       booleanMap(profile[key], key);
+    if (profile.storyTasks !== undefined)
+      assert(
+        record(profile.storyTasks) &&
+          Object.entries(profile.storyTasks).every(
+            ([key, value]) =>
+              safeKey(key) && typeof value === 'string' && ['active', 'paused'].includes(value),
+          ),
+        'ストーリーの進行状態が不正です',
+      );
+    if (profile.storyObjectiveMaps !== undefined)
+      assert(
+        record(profile.storyObjectiveMaps) &&
+          Object.entries(profile.storyObjectiveMaps).every(
+            ([key, value]) =>
+              safeKey(key) &&
+              Array.isArray(value) &&
+              value.every((id) => typeof id === 'string' && safeKey(id)),
+          ),
+        'ストーリーのマップ設定が不正です',
+      );
     for (const key of ['pinnedRevision', 'seenRevision', 'dataRevision'])
       assert(
         profile[key] === undefined ||

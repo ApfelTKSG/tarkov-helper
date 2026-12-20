@@ -50,6 +50,8 @@ export interface MapLocations {
   extracts?: { id: string; name: string; faction?: string; position?: WorldPosition }[];
 }
 export interface GameTask extends TaskDefinition {
+  /** Map display adapter only; never a regular quest or reputation reward. */
+  story?: { chapterId: string; objectiveId: string; taskId: string; taskIndex: number };
   supplementLoyaltyLevel?: number;
   finishRewards?: {
     traderStanding: { trader: string; standing: number }[];

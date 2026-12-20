@@ -13,6 +13,7 @@ import TaskLocationMap from './TaskLocationMap';
 import MapOverview from './MapOverview';
 import Toast from './Toast';
 import { changeTaskState, toggleTaskCompletion } from '@/src/domain/task-reputation';
+import { storyMapRows, setStoryObjectiveComplete, storyObjectiveKey } from '@/src/domain/story';
 import type { GameTask } from '@/src/domain/game';
 import type { MapPinSize } from '@/src/domain/map-viewport';
 
@@ -47,9 +48,12 @@ export default function MapTasks() {
       matchesPrestige(task, profile.prestige) &&
       snapshot.traders.some((trader) => trader.id === task.trader && visibleTrader(trader)),
   );
-  const mapTasks = actionableMapTasks(scoped, profile, availability, map).sort((a, b) =>
-    a.name.localeCompare(b.name),
-  );
+  const mapTasks = [
+    ...actionableMapTasks(scoped, profile, availability, map).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    ),
+    ...storyMapRows(profile, snapshot).filter((task) => task.objectives[0].maps?.includes(map)),
+  ];
   const tasks = mapTasks.filter((task) => matchesTask(task, query, snapshot));
   const selectionKey = `${profile.id}:${map}`;
   const selectedIds = (mapSelections[selectionKey] ?? []).filter((id) =>
@@ -60,6 +64,13 @@ export default function MapTasks() {
     let wasFavorite = false;
     if (
       !edit((current) => {
+        if (task.story)
+          return setStoryObjectiveComplete(
+            current,
+            task.story.chapterId,
+            task.story.objectiveId,
+            true,
+          );
         wasFavorite = current.favorites.includes(task.id);
         return changeTaskState(current, task, 'complete');
       })
@@ -110,15 +121,28 @@ export default function MapTasks() {
       {notice && (
         <Toast
           key={notice.id}
-          message={`${notice.task.name}を完了しました。${unlocked.length ? `このマップで新たに${unlocked.length}件進行可能です。${hiddenUnlocked ? '検索を解除すると確認できます。' : ''}` : '一覧を更新しました。'}`}
+          message={`${notice.task.name}${notice.task.story ? 'の目標' : ''}を完了しました。${unlocked.length ? `このマップで新たに${unlocked.length}件進行可能です。${hiddenUnlocked ? '検索を解除すると確認できます。' : ''}` : '一覧を更新しました。'}`}
           onClose={closeToast}
           action={
-            profile.tasks[notice.task.id] === 'complete'
+            (
+              notice.task.story
+                ? profile.storyObjectives?.[
+                    storyObjectiveKey(notice.task.story.chapterId, notice.task.story.objectiveId)
+                  ]
+                : profile.tasks[notice.task.id] === 'complete'
+            )
               ? {
                   label: '取り消す',
                   onClick: () => {
                     if (
                       edit((current) => {
+                        if (notice.task.story)
+                          return setStoryObjectiveComplete(
+                            current,
+                            notice.task.story.chapterId,
+                            notice.task.story.objectiveId,
+                            false,
+                          );
                         if (current.tasks[notice.task.id] !== 'complete') return current;
                         const restored = toggleTaskCompletion(current, notice.task);
                         return notice.wasFavorite && !restored.favorites.includes(notice.task.id)

@@ -4,13 +4,23 @@ import Link from 'next/link';
 import { useGame } from '@/app/context/GameContext';
 import PlayerLevelInput from './PlayerLevelInput';
 import TraderNavigation from './TraderNavigation';
+import StoryNavigation from './StoryNavigation';
 
 export type WorkspaceSection =
-  'home' | 'tasks' | 'items' | 'collector' | 'hideout' | 'hideout-fir' | 'maps' | 'settings';
+  | 'home'
+  | 'story'
+  | 'tasks'
+  | 'items'
+  | 'collector'
+  | 'hideout'
+  | 'hideout-fir'
+  | 'maps'
+  | 'settings';
 const tabControl = 'ui-nav-link';
 const links = [
   { section: 'home', href: '/', label: 'マップ' },
   { section: 'tasks', href: '/tasks', label: 'タスク一覧' },
+  { section: 'story', href: '/story', label: 'ストーリー' },
   { section: 'items', href: '/fir', label: 'FiR' },
 ] as const;
 
@@ -61,7 +71,8 @@ export default function WorkspaceHeader({
             </Link>
           </div>
         </div>
-        {section !== 'home' && section !== 'maps' && (
+        {section === 'story' && <StoryNavigation />}
+        {section !== 'story' && section !== 'home' && section !== 'maps' && (
           <TraderNavigation trader={trader} allSelected={!trader && section === 'tasks'} />
         )}
       </div>

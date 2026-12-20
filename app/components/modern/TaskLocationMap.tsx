@@ -92,7 +92,10 @@ export default function TaskLocationMap({
     .flatMap((task) => task.objectives.map((objective) => ({ task, objective })))
     .find(({ task, objective }) => objectiveKey(task, objective) === activeObjective);
   const [detailTaskId, setDetailTaskId] = useState('');
-  const detailTask = snapshot.tasks.find((task) => task.id === detailTaskId);
+  const detailTask =
+    tasks.find((task) => task.id === detailTaskId) ??
+    selectedTasks.find((task) => task.id === detailTaskId) ??
+    snapshot.tasks.find((task) => task.id === detailTaskId);
   const toggle = (id: string) => {
     if (id === touchTask && selectedIds.includes(id)) setTouchTask('');
     onSelectionChange(

@@ -7,6 +7,7 @@ import { matchesPrestige } from '@/src/domain/prestige';
 import { visibleTrader } from '@/src/domain/traders';
 import { mapTaskCounts } from '@/src/domain/map-task-counts';
 import ApiImage from './ApiImage';
+import { storyMapRows } from '@/src/domain/story';
 
 // Existing in-game location banners, kept at a fixed revision for this design prototype.
 const photoRoot =
@@ -33,6 +34,8 @@ export default function MapOverview() {
       snapshot.traders.some((trader) => trader.id === task.trader && visibleTrader(trader)),
   );
   const counts = mapTaskCounts(tasks, profile, availability);
+  for (const task of storyMapRows(profile, snapshot))
+    for (const map of task.objectives[0].maps ?? []) counts.set(map, (counts.get(map) ?? 0) + 1);
   const maps = snapshot.maps.filter(visibleMap);
   return (
     <div className="space-y-6">

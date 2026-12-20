@@ -19,6 +19,7 @@ import MapOverview from './MapOverview';
 import ProfileControls from './ProfileControls';
 import LanguageSettings from './LanguageSettings';
 import AccessSettings from './AccessSettings';
+import StoryWorkspace from './StoryWorkspace';
 
 import WorkspaceHeader, { type WorkspaceSection } from './WorkspaceHeader';
 export type { WorkspaceSection } from './WorkspaceHeader';
@@ -56,15 +57,17 @@ export default function GameWorkspace({
     };
   }, [snapshot]);
   const title =
-    section === 'settings'
-      ? '設定'
-      : section.startsWith('hideout')
-        ? 'ハイドアウト'
-        : section === 'collector'
-          ? 'Collectorのアイテム'
-          : section === 'items'
-            ? 'FiRアイテム管理'
-            : (trader ?? (crossTraderGraph ? 'トレーダー間のタスクライン' : 'タスク一覧'));
+    section === 'story'
+      ? 'ストーリータスク'
+      : section === 'settings'
+        ? '設定'
+        : section.startsWith('hideout')
+          ? 'ハイドアウト'
+          : section === 'collector'
+            ? 'Collectorのアイテム'
+            : section === 'items'
+              ? 'FiRアイテム管理'
+              : (trader ?? (crossTraderGraph ? 'トレーダー間のタスクライン' : 'タスク一覧'));
   const traderDefinition = snapshot?.traders.find((t) => t.englishName === trader);
   const scoped =
     snapshot?.tasks.filter(
@@ -118,7 +121,8 @@ export default function GameWorkspace({
             {snapshot &&
               !traderDashboard &&
               !section.startsWith('hideout') &&
-              section !== 'settings' && (
+              section !== 'settings' &&
+              section !== 'story' && (
                 <p className="text-sm text-slate-300">
                   完了 {completed} / {scoped.length} · 受注中{' '}
                   {
@@ -144,6 +148,8 @@ export default function GameWorkspace({
         {snapshot &&
           (section === 'home' ? (
             <MapOverview />
+          ) : section === 'story' ? (
+            <StoryWorkspace />
           ) : section === 'settings' ? (
             <>
               <LanguageSettings />

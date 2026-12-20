@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import type { GameSnapshot, GameTask } from '@/src/domain/game';
 
@@ -30,9 +31,10 @@ export default function MapTaskDialog({
     };
   }, []);
   const trader = snapshot.traders.find((entry) => entry.id === task.trader);
-  const jpWiki =
-    trader &&
-    `https://wikiwiki.jp/eft/${encodeURIComponent(trader.englishName)}/${encodeURIComponent(task.englishName.replace(/\s*\[PVP ZONE\]$/i, '').trim())}`;
+  const jpWiki = task.story
+    ? `https://wikiwiki.jp/eft/ストーリータスク/${encodeURIComponent(task.name)}`
+    : trader &&
+      `https://wikiwiki.jp/eft/${encodeURIComponent(trader.englishName)}/${encodeURIComponent(task.englishName.replace(/\s*\[PVP ZONE\]$/i, '').trim())}`;
   const name = (id: string) =>
     snapshot.items[id]?.name ?? snapshot.questItems?.[id]?.name ?? `名称不明（${id}）`;
   const keys = [
@@ -61,7 +63,9 @@ export default function MapTaskDialog({
       <header className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="break-words font-semibold">{task.name}</h2>
-          <p className="text-xs text-[var(--ui-muted)]">{trader?.name}</p>
+          <p className="text-xs text-[var(--ui-muted)]">
+            {task.story ? `ストーリー · タスク ${task.story.taskIndex}` : trader?.name}
+          </p>
         </div>
         <button type="button" autoFocus className="ui-control min-h-11 shrink-0" onClick={onClose}>
           閉じる
@@ -73,8 +77,16 @@ export default function MapTaskDialog({
         disabled={completionDisabled}
         onClick={onComplete}
       >
-        タスク全体を完了として記録
+        {task.story ? 'この目標を完了として記録' : 'タスク全体を完了として記録'}
       </button>
+      {task.story && (
+        <Link
+          className="ui-link mb-3 block text-sm underline"
+          href={`/story?chapter=${task.story.chapterId}`}
+        >
+          ストーリー全体の進捗を見る
+        </Link>
+      )}
       <nav aria-label="タスクのWiki" className="mb-3 flex flex-wrap gap-4 text-sm">
         {task.wikiLink && (
           <a
