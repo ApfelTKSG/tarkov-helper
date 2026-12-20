@@ -2,11 +2,11 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useGame } from '@/app/context/GameContext';
-import { firCatalog, firTaskScope, matchesFirEntry, firEntryTitle } from '@/src/domain/fir-catalog';
-import { isActionable } from '@/src/domain/trader-dashboard';
+import { firCatalog, firTaskScope, firQuickRows } from '@/src/domain/fir-catalog';
+import ApiImage from './ApiImage';
 
 export default function FirQuickSearch() {
-  const { profile, snapshot, availability } = useGame();
+  const { profile, snapshot } = useGame();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const catalog = useMemo(
@@ -14,11 +14,7 @@ export default function FirQuickSearch() {
     [snapshot, profile],
   );
   if (!snapshot) return null;
-  const matching = query.trim()
-    ? catalog
-        .filter((entry) => matchesFirEntry(entry, query, snapshot))
-        .sort((a, b) => a.loyalty.rank - b.loyalty.rank || a.title.localeCompare(b.title, 'ja'))
-    : [];
+  const matching = firQuickRows(catalog, query, profile, snapshot);
   return (
     <div
       className="relative shrink-0"
@@ -56,7 +52,7 @@ export default function FirQuickSearch() {
           className="absolute inset-x-0 top-full z-30 mt-1 max-h-[45dvh] overflow-y-auto overscroll-contain rounded border border-[var(--ui-line)] bg-[var(--ui-surface)] p-3 shadow-xl"
         >
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span aria-live="polite">{matching.length}種類 · 必要なLLの目安</span>
+            <span aria-live="polite">{matching.length}件 · 未確保数（LL）</span>
             <button
               type="button"
               aria-label="FiR簡易検索を閉じる"
@@ -66,48 +62,49 @@ export default function FirQuickSearch() {
               閉じる
             </button>
           </div>
-          <ul className="divide-y divide-[var(--ui-line)]">
-            {matching.slice(0, 8).map((entry) => {
-              const current = entry.demands.some((demand) => {
-                if (
-                  (profile.objectiveCounts[`${demand.taskId}:${demand.objectiveId}`] ?? 0) >=
-                  demand.count
-                )
-                  return false;
-                const task = snapshot.tasks.find((task) => task.id === demand.taskId);
-                return task && isActionable(task, profile, availability(task));
-              });
-              return (
-                <li key={entry.key} className="space-y-1 py-3 text-xs">
-                  <p className="line-clamp-2 text-sm font-medium">
-                    {firEntryTitle(entry, query, snapshot)}
-                  </p>
-                  <p>
-                    用途の目安：<strong>{entry.loyalty.uses}</strong> ·{' '}
-                    {entry.maximum - entry.value > 0
-                      ? `未確保 ${entry.maximum - entry.value}個`
-                      : '確保済み'}
-                  </p>
-                  {entry.items.length > 1 && (
-                    <p className="text-[var(--ui-muted)]">候補のいずれかを合計 {entry.maximum}個</p>
-                  )}
-                  {current && <p className="text-[var(--ui-accent)]">今進められるタスクで必要</p>}
-                  <p
-                    className="line-clamp-2 text-[var(--ui-muted)]"
-                    title={entry.demands.map((demand) => demand.taskName).join(' / ')}
-                  >
-                    {[...new Set(entry.demands.map((demand) => demand.taskName))].join(' / ')}
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
-          {!matching.length && (
-            <p className="py-3 text-sm">未完了タスクのFiR納品要求は見つかりませんでした。</p>
-          )}
-          <p className="text-xs text-[var(--ui-muted)]">
-            現在の設定・収録データにあるタスク納品が対象です。LLは前提条件などで前後します。
-          </p>
+          <table aria-label="FiRアイテムの必要数" className="w-full table-fixed text-left text-xs">
+            <colgroup>
+              <col className="w-12" />
+              <col />
+              <col className="w-24" />
+            </colgroup>
+            <thead className="sr-only">
+              <tr>
+                <th>アイテム</th>
+                <th>未確保数とLL</th>
+                <th>代替候補</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--ui-line)]">
+              {matching.slice(0, 8).map((row) => (
+                <tr key={row.key}>
+                  <td className="py-2 align-middle" title={row.name}>
+                    <ApiImage
+                      src={snapshot.items[row.itemId]?.iconLink}
+                      name={row.name}
+                      className="h-9 w-11 object-contain"
+                    />
+                  </td>
+                  <td className="px-2 py-2 align-middle text-sm">
+                    {row.quantities.map((quantity, index) => (
+                      <span key={quantity} className="inline-block whitespace-nowrap">
+                        {index > 0 && <span className="mx-1">＋</span>}
+                        {quantity}
+                      </span>
+                    ))}
+                  </td>
+                  <td className="py-2 text-right align-middle text-[var(--ui-muted)]">
+                    {row.alternatives && (
+                      <span title="この必要数は同じ目標の候補アイテムで共通です">
+                        他のアイテムも可
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!matching.length && <p className="py-3 text-sm">該当するFiRアイテムはありません。</p>}
           <Link
             href={`/fir?query=${encodeURIComponent(query)}`}
             className="ui-link mt-2 inline-flex min-h-11 items-center text-sm underline"

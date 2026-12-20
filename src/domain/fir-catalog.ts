@@ -125,3 +125,63 @@ export function firEntryTitle(entry: FirEntry, query: string, snapshot: GameSnap
     ? matched.map((id) => snapshot.items[id]?.name ?? id).join(' / ')
     : entry.title;
 }
+
+/** Outstanding quantities, combined per LL; alternative candidates share these quantities. */
+export function firQuickQuantities(
+  entry: FirEntry,
+  profile: Profile,
+  snapshot: GameSnapshot,
+): string[] {
+  const groups = new Map<string, { count: number; rank: number }>();
+  for (const demand of entry.demands) {
+    const count = Math.max(
+      0,
+      demand.count - (profile.objectiveCounts[`${demand.taskId}:${demand.objectiveId}`] ?? 0),
+    );
+    if (!count) continue;
+    const task = snapshot.tasks.find((task) => task.id === demand.taskId);
+    const level = task ? firTaskLoyalty(task, snapshot.tasks) : 0;
+    const label = demand.taskId === collectorId ? 'Collector' : level ? `LL${level}` : 'LL要確認';
+    const rank = label === 'Collector' ? 6 : level || 5;
+    const previous = groups.get(label);
+    groups.set(label, { count: (previous?.count ?? 0) + count, rank });
+  }
+  if (!groups.size)
+    return [
+      entry.demands.every((d) => d.taskId === collectorId) ? 'Collector（確保済み）' : '確保済み',
+    ];
+  return [...groups]
+    .sort((a, b) => a[1].rank - b[1].rank)
+    .map(([label, value]) => (label === 'Collector' ? label : `${value.count}個（${label}）`));
+}
+export function firQuickRows(
+  entries: FirEntry[],
+  query: string,
+  profile: Profile,
+  snapshot: GameSnapshot,
+) {
+  const needle = query.normalize('NFKC').toLocaleLowerCase().trim();
+  if (!needle) return [];
+  return entries
+    .flatMap((entry) =>
+      entry.items
+        .filter((id) => {
+          const item = snapshot.items[id];
+          return [id, item?.name, item?.englishName, item?.japaneseName, item?.shortName]
+            .filter(Boolean)
+            .join(' ')
+            .normalize('NFKC')
+            .toLocaleLowerCase()
+            .includes(needle);
+        })
+        .map((itemId) => ({
+          key: `${entry.key}:${itemId}`,
+          itemId,
+          name: snapshot.items[itemId]?.name ?? itemId,
+          quantities: firQuickQuantities(entry, profile, snapshot),
+          alternatives: entry.items.length > 1,
+          rank: entry.loyalty.rank,
+        })),
+    )
+    .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, 'ja'));
+}

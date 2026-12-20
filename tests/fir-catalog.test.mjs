@@ -6,6 +6,8 @@ import {
   firTaskScope,
   matchesFirEntry,
   firEntryTitle,
+  firQuickQuantities,
+  firQuickRows,
 } from '../src/domain/fir-catalog.ts';
 import { setFirGroupCount } from '../src/domain/items.ts';
 const collector = '5c51aac186f77432ea65c552';
@@ -125,4 +127,44 @@ test('Lightkeeper and BTR use special conditions rather than implying early LL1 
     assert.equal(entry.loyalty.group, 'unknown');
     assert.equal(entry.loyalty.uses, 'LL要確認');
   }
+});
+
+test('compact lookup splits outstanding quantities by LL and labels Collector separately', () => {
+  const early = task('early', 1);
+  early.objectives[0].count = 3;
+  const late = task('late', 3);
+  const tasks = [early, late];
+  const profile = createProfile('regular', null);
+  const snapshot = context(tasks);
+  const [entry] = firCatalog(tasks, profile, snapshot);
+  assert.deepEqual(firQuickQuantities(entry, profile, snapshot), ['3個（LL1）', '2個（LL3）']);
+  profile.objectiveCounts['early:early-goal'] = 2;
+  assert.deepEqual(firQuickQuantities(entry, profile, snapshot), ['1個（LL1）', '2個（LL3）']);
+  const collectorTask = task(collector);
+  const collectorSnapshot = context([collectorTask]);
+  const [collectorEntry] = firCatalog([collectorTask], profile, collectorSnapshot);
+  assert.deepEqual(firQuickQuantities(collectorEntry, profile, collectorSnapshot), ['Collector']);
+});
+
+test('compact alternative rows use each matching item icon ID while sharing the same demand', () => {
+  const tasks = [task('choice', 3, ['a', 'b'])];
+  const snapshot = context(tasks);
+  snapshot.items.a.englishName = 'shared A';
+  snapshot.items.b.englishName = 'shared B';
+  const profile = createProfile('regular', null);
+  const entries = firCatalog(tasks, profile, snapshot);
+  const before = JSON.stringify(profile);
+  const rows = firQuickRows(entries, 'shared', profile, snapshot);
+  assert.deepEqual(
+    rows.map((row) => row.itemId),
+    ['a', 'b'],
+  );
+  assert.ok(rows.every((row) => row.alternatives));
+  assert.ok(rows.every((row) => row.quantities[0] === '2個（LL3）'));
+  assert.equal(new Set(rows.map((row) => row.key)).size, 2);
+  assert.deepEqual(
+    firQuickRows(entries, 'shared A', profile, snapshot).map((row) => row.itemId),
+    ['a'],
+  );
+  assert.equal(JSON.stringify(profile), before);
 });
