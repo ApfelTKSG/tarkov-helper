@@ -1,3 +1,4 @@
+import { traderAccessGate, accessUnlocked } from './access-gates.ts';
 import type { GameTrader } from './game';
 import type { ProgressProfile } from './progression';
 import { deriveLoyaltyLevel } from './progression.ts';
@@ -19,6 +20,8 @@ export function visibleTrader(trader: GameTrader): boolean {
 }
 
 export function traderUnlocked(traderId: string, profile: ProgressProfile): boolean {
+  const gate = traderAccessGate(traderId);
+  if (gate) return accessUnlocked(gate, profile);
   const task = unlockTasks[traderId];
   return !task || profile.tasks[task] === 'complete';
 }

@@ -212,7 +212,7 @@ export function parseDatabase(text: string): ProfileDatabase {
           profile[key].every((id) => typeof id === 'string' && safeKey(id)),
         `${key}が不正です`,
       );
-    for (const key of ['confirmedRequirements', 'confirmedAvailable'])
+    for (const key of ['confirmedRequirements', 'confirmedAvailable', 'accessUnlocks'])
       booleanMap(profile[key], key);
     for (const key of ['pinnedRevision', 'seenRevision', 'dataRevision'])
       assert(

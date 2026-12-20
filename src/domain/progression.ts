@@ -1,3 +1,5 @@
+import { accessGates, accessUnlocked, taskAccessGates, type AccessGate } from './access-gates.ts';
+
 export type TaskState = 'unstarted' | 'active' | 'complete' | 'failed';
 export interface TraderProgress {
   level?: number;
@@ -5,6 +7,7 @@ export interface TraderProgress {
   unlocked?: boolean;
 }
 export interface ProgressProfile {
+  accessUnlocks?: Partial<Record<AccessGate, boolean>>;
   progressionRuleRevision?: string;
   progressionCounters?: Record<string, ProgressionCounter>;
   level?: number;
@@ -19,6 +22,9 @@ export interface ProgressProfile {
   delayStartedAt?: Record<string, number>;
 }
 export interface TaskDefinition {
+  trader?: string;
+  map?: string;
+  objectives?: { maps?: string[]; optional?: boolean }[];
   id: string;
   minPlayerLevel?: number;
   factionName?: string;
@@ -99,6 +105,13 @@ export function evaluateAvailability(
       reference,
     });
   };
+  for (const gate of taskAccessGates(task))
+    add(
+      'access',
+      accessUnlocked(gate, profile),
+      `${accessGates[gate].label}（設定の「コンテンツの解放状況」で記録）`,
+      gate,
+    );
   if ((task.minPlayerLevel ?? 0) > 0)
     add(
       'playerLevel',

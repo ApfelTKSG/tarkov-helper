@@ -18,6 +18,7 @@ import MapTasks from './MapTasks';
 import MapOverview from './MapOverview';
 import ProfileControls from './ProfileControls';
 import LanguageSettings from './LanguageSettings';
+import AccessSettings from './AccessSettings';
 
 import WorkspaceHeader, { type WorkspaceSection } from './WorkspaceHeader';
 export type { WorkspaceSection } from './WorkspaceHeader';
@@ -146,6 +147,7 @@ export default function GameWorkspace({
           ) : section === 'settings' ? (
             <>
               <LanguageSettings />
+              <AccessSettings />
               <ProfileControls hidePlayerLevel expanded />
             </>
           ) : section.startsWith('hideout') ? (

@@ -1,3 +1,4 @@
+import { traderAccessGate } from './access-gates.ts';
 import type { GameTask, GameSnapshot } from './game';
 import type { Profile } from './profiles';
 import type { Availability } from './progression';
@@ -73,7 +74,10 @@ export function taskConditionLock(
       unknown = true;
       continue;
     }
-    if (condition.kind === 'playerLevel') {
+    if (condition.kind === 'access') {
+      unknown = true;
+      hints.push(condition.message);
+    } else if (condition.kind === 'playerLevel') {
       categories.add('playerLevel');
       playerLevel = task.minPlayerLevel ?? Infinity;
       hints.push(`レベル ${task.minPlayerLevel}～`);
@@ -115,8 +119,13 @@ export function taskConditionLock(
     }
   }
   if (!traderUnlocked(task.trader, profile)) {
-    categories.add('task');
-    hints.push('トレーダー未解放');
+    if (traderAccessGate(task.trader)) {
+      unknown = true;
+      if (!hints.length) hints.push('設定でトレーダーの解放状況を記録');
+    } else {
+      categories.add('task');
+      hints.push('トレーダー未解放');
+    }
   }
   if (categories.has('task')) {
     const pending = task.taskRequirements
