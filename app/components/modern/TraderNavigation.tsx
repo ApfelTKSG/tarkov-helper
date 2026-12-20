@@ -23,7 +23,10 @@ export default function TraderNavigation({
         aria-current={allSelected ? 'page' : undefined}
         className="ui-trader-link"
       >
-        <span className="flex h-9 w-9 items-center justify-center text-2xl" aria-hidden="true">
+        <span
+          className="flex h-9 w-9 shrink-0 items-center justify-center text-2xl"
+          aria-hidden="true"
+        >
           ▦
         </span>
       </Link>
@@ -38,7 +41,11 @@ export default function TraderNavigation({
             aria-current={trader === t.englishName ? 'page' : undefined}
             className="ui-trader-link"
           >
-            <ApiImage src={t.imageLink} name={t.name} className="h-9 w-9 rounded object-cover" />
+            <ApiImage
+              src={t.imageLink}
+              name={t.name}
+              className="h-9 w-9 shrink-0 rounded object-cover"
+            />
           </Link>
         ))}
     </nav>

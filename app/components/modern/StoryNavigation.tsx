@@ -24,12 +24,12 @@ export default function StoryNavigation() {
           aria-label={chapter.name}
           title={chapter.name}
           aria-current={selected === chapter.id ? 'page' : undefined}
-          className="ui-trader-link flex shrink-0 items-center justify-center"
+          className="ui-trader-link"
         >
           <ApiImage
             src={chapterImage(chapter.id)}
             name={chapter.name}
-            className="size-10 shrink-0 rounded object-contain"
+            className="h-9 w-9 shrink-0 rounded object-contain"
           />
         </Link>
       ))}
