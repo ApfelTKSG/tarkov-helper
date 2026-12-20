@@ -1,6 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { firTaskScope } from '@/src/domain/fir-catalog';
 import type { GameTask } from '@/src/domain/game';
 import { useGame } from '@/app/context/GameContext';
 import { prestigeCoverage } from '@/src/domain/prestige';
@@ -8,18 +10,33 @@ import ItemOverview from './ItemOverview';
 import { COLLECTOR_ID } from './CollectorBadge';
 
 type Scope = 'all' | 'tasks' | 'collector';
-export default function FirDashboard({
+type FirProps = { tasks: GameTask[]; initialScope?: Scope };
+export default function FirDashboard(props: FirProps) {
+  return (
+    <Suspense fallback={<p>FiRを読み込み中…</p>}>
+      <FirDashboardRoute {...props} />
+    </Suspense>
+  );
+}
+function FirDashboardRoute(props: FirProps) {
+  const params = useSearchParams();
+  const query = params.get('query') ?? '';
+  return <FirDashboardContent key={query} {...props} initialQuery={query} />;
+}
+function FirDashboardContent({
   tasks,
   initialScope = 'all',
+  initialQuery = '',
 }: {
   tasks: GameTask[];
   initialScope?: Scope;
+  initialQuery?: string;
 }) {
   const { profile, snapshot } = useGame();
   const [scope, setScope] = useState<Scope>(initialScope);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [remainingOnly, setRemainingOnly] = useState(false);
-  const scoped = tasks.filter(
+  const scoped = firTaskScope(tasks, profile).filter(
     (task) =>
       scope === 'all' ||
       (scope === 'collector' ? task.id === COLLECTOR_ID : task.id !== COLLECTOR_ID),
@@ -86,6 +103,9 @@ export default function FirDashboard({
             </p>
           </details>
         )}
+      <p className="shrink-0 text-xs text-[var(--ui-muted)]">
+        LLは必要時期の目安です。前提タスク・PMCレベル・会話条件で前後します。同じ品は未確保の早い用途にまとめています。
+      </p>
       <ItemOverview tasks={scoped} query={query} remainingOnly={remainingOnly} />
     </div>
   );

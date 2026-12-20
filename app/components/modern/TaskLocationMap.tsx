@@ -8,6 +8,7 @@ import MapViewport from './MapViewport';
 import MapFloorControls from './MapFloorControls';
 import MapTaskSelectionTable from './MapTaskSelectionTable';
 import MapTaskDialog from './MapTaskDialog';
+import FirQuickSearch from './FirQuickSearch';
 import MapPinPopup from './MapPinPopup';
 import TaskPinConnections from './TaskPinConnections';
 import { objectivePopupDetails } from '@/src/domain/objective-popup';
@@ -149,6 +150,7 @@ export default function TaskLocationMap({
               選択を解除
             </button>
           </div>
+          <FirQuickSearch />
           <div
             data-task-scroll
             className="min-h-0 max-h-[65dvh] flex-1 space-y-3 overflow-y-auto overscroll-contain [overflow-anchor:none] [scrollbar-gutter:stable] lg:max-h-none"
