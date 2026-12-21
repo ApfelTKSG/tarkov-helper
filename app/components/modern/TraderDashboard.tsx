@@ -31,6 +31,8 @@ const taskFilters = [
 type TaskFilter = (typeof taskFilters)[number][0];
 
 const control = 'ui-control';
+const goalAction =
+  'rounded-sm py-1 font-medium text-[var(--ui-accent)] underline-offset-4 enabled:underline enabled:hover:text-[var(--ui-text)] aria-pressed:text-[var(--ui-text)] disabled:text-[var(--ui-muted)]';
 const number = (value: number) => value.toLocaleString('ja-JP', { maximumFractionDigits: 3 });
 
 export default function TraderDashboard({
@@ -78,15 +80,15 @@ export default function TraderDashboard({
   );
   const byFilter = { all: tasks, available, favorite: favorites, complete: completed };
   const detailTask = snapshot.tasks.find((task) => task.id === detailId);
-  const goal = loyaltyGoal(trader, profile, available);
+  const reputationTasks = available.filter((task) =>
+    evaluate(task).conditions.every((condition) => condition.state !== 'unknown'),
+  );
+  const goal = loyaltyGoal(trader, profile, reputationTasks);
+  const pmcGap = goal.playerLevelGap;
+  const pmcHint =
+    pmcGap === undefined ? 'PMCレベル未入力' : pmcGap > 0 ? `PMC あと${pmcGap}レベル` : '';
   const milestones = unlockMilestones(tasks, profile, evaluate);
-  const hasAvailable = (ids: string[]) =>
-    snapshot.tasks.some(
-      (task) =>
-        ids.includes(task.id) &&
-        matchesPrestige(task, profile.prestige) &&
-        isTraderTaskActionable(task, profile, evaluate(task)),
-    );
+  const hasAvailable = (ids: string[]) => available.some((task) => ids.includes(task.id));
   const nextUnlock =
     milestones.find((milestone) => hasAvailable(milestone.taskIds)) ?? milestones[0];
   const focusIds = linkedTask ? [linkedTask.id] : null;
@@ -151,19 +153,17 @@ export default function TraderDashboard({
     <div className="flex flex-1 flex-col gap-4 lg:min-h-0">
       <section
         aria-label="トレーダーの進捗"
-        className="grid shrink-0 items-stretch gap-3 md:grid-cols-2 xl:grid-cols-[minmax(19rem,1.15fr)_minmax(0,1fr)_minmax(0,1fr)]"
+        className="ui-card flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 px-3 py-2 sm:px-4"
       >
-        <div className="ui-card flex flex-wrap items-center gap-3 px-3 py-3 sm:px-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
           <ApiImage
             src={trader.imageLink}
             name=""
-            className="size-12 shrink-0 rounded-lg border border-[var(--ui-line)] bg-[var(--ui-canvas)] object-cover sm:size-14"
+            className="size-10 shrink-0 rounded-lg border border-[var(--ui-line)] bg-[var(--ui-canvas)] object-cover"
           />
-          <div className="min-w-0 flex-1">
-            <h1 className="text-xl leading-tight font-semibold tracking-tight sm:text-2xl">
-              {trader.name}
-            </h1>
-            <span className="ui-badge mt-1 text-[var(--ui-accent)]">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h1 className="text-lg leading-tight font-semibold tracking-tight">{trader.name}</h1>
+            <span className="ui-badge text-[var(--ui-accent)]">
               {goal.current.level === undefined
                 ? 'LL 未確定'
                 : goal.current.level === 0
@@ -171,7 +171,7 @@ export default function TraderDashboard({
                   : `LL ${goal.current.level}`}
             </span>
           </div>
-          <label className="grid gap-1 text-xs text-[var(--ui-muted)]">
+          <label className="flex items-center gap-2 text-xs text-[var(--ui-muted)]">
             信頼度
             <input
               aria-label={`${trader.name} 現在の信頼度`}
@@ -214,67 +214,64 @@ export default function TraderDashboard({
             FiR一覧 ↗
           </Link>
         </div>
-        {goal.target && (
-          <button
-            type="button"
-            className="ui-card flex min-h-20 flex-col items-start justify-center gap-1 px-4 py-3 text-left enabled:hover:border-[var(--ui-accent)] aria-pressed:border-[var(--ui-accent)]"
-            disabled={!goal.minimumTasks}
-            aria-pressed={highlight?.key === 'reputation'}
-            title={
-              goal.minimumTasks
-                ? `押すと今できる候補を10秒間強調します。その中から${goal.minimumTasks}件で不足分の信頼度を稼げます。PMCレベルなどは別条件です。`
-                : goal.reputationGap === 0
-                  ? '必要な信頼度は達成済みです。'
-                  : '今できるタスクだけでは不足分の信頼度を満たせません。'
-            }
-            onClick={() =>
-              showCandidates(
-                'reputation',
-                goal.choices.map((task) => task.id),
-                `強調した候補${goal.choices.length}件から${goal.minimumTasks}件で必要な信頼度を確保`,
-              )
-            }
-          >
-            <span className="text-xs text-[var(--ui-muted)]">LL {goal.target.level}まで</span>
-            <strong className="text-base font-semibold text-[var(--ui-accent)] tabular-nums">
-              {goal.reputationGap ? `信頼度 あと${number(goal.reputationGap)}` : '信頼度達成'}
-            </strong>
-            {goal.playerLevelGap !== undefined && goal.playerLevelGap > 0 && (
-              <span className="text-xs text-[var(--ui-muted)]">
-                PMC あと{goal.playerLevelGap}レベル
-              </span>
+        {(goal.target || nextUnlock) && (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm tabular-nums">
+            {goal.target && (
+              <p className="flex flex-wrap items-baseline gap-x-2">
+                <span className="text-[var(--ui-muted)]">次のLLまで</span>
+                <button
+                  type="button"
+                  className={goalAction}
+                  disabled={!goal.minimumTasks}
+                  aria-pressed={highlight?.key === 'reputation'}
+                  aria-label={`信頼度の候補を強調（LL ${goal.target.level}まであと${number(goal.reputationGap ?? 0)}）`}
+                  title={[
+                    goal.minimumTasks
+                      ? `候補から${goal.minimumTasks}件で必要な信頼度を確保できます。候補を10秒間強調します。`
+                      : goal.reputationGap === 0
+                        ? '必要な信頼度は達成済みです。'
+                        : '条件が判明している進行可能なタスクだけでは、必要な信頼度に届きません。',
+                    pmcHint,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  onClick={() =>
+                    showCandidates(
+                      'reputation',
+                      goal.choices.map((task) => task.id),
+                      `強調した候補${goal.choices.length}件から${goal.minimumTasks}件で必要な信頼度を確保`,
+                    )
+                  }
+                >
+                  信頼度
+                </button>
+                <strong className="font-semibold">{number(goal.reputationGap ?? 0)}</strong>
+              </p>
             )}
-            {goal.playerLevelGap === undefined && (
-              <span className="text-amber-200">PMCレベル未入力</span>
+            {nextUnlock && (
+              <p className="flex flex-wrap items-baseline gap-x-2">
+                <span className="text-[var(--ui-muted)]">タスク解放まで</span>
+                <button
+                  type="button"
+                  className={goalAction}
+                  disabled={!hasAvailable(nextUnlock.taskIds)}
+                  aria-pressed={highlight?.key === nextUnlock.key}
+                  aria-label={`ここから${nextUnlock.remaining}件の候補を強調`}
+                  title={`${nextUnlock.targets.map(({ task }) => task.name).join(' / ')} の完了数条件。対象の${cohortLabel}を10秒間強調します。他の解放条件が残る場合があります。`}
+                  onClick={() =>
+                    showCandidates(
+                      nextUnlock.key,
+                      nextUnlock.taskIds,
+                      `${cohortLabel}の完了数にカウント`,
+                    )
+                  }
+                >
+                  ここから
+                </button>
+                <strong className="font-semibold">{nextUnlock.remaining}件</strong>
+              </p>
             )}
-            {goal.minimumTasks !== undefined && goal.minimumTasks > 0 && (
-              <span className="text-xs text-slate-400">
-                信頼度を稼ぐ候補から {goal.minimumTasks}件
-              </span>
-            )}
-          </button>
-        )}
-        {nextUnlock && (
-          <button
-            type="button"
-            className="ui-card flex min-h-20 flex-col items-start justify-center gap-1 px-4 py-3 text-left enabled:hover:border-[var(--ui-accent)] aria-pressed:border-[var(--ui-accent)]"
-            disabled={!hasAvailable(nextUnlock.taskIds)}
-            aria-pressed={highlight?.key === nextUnlock.key}
-            title={`${nextUnlock.targets.map(({ task }) => task.name).join(' / ')} の完了数条件。押すとカウント対象の未完了タスクを10秒間強調します。他の解放条件が残る場合があります。`}
-            onClick={() =>
-              showCandidates(
-                nextUnlock.key,
-                nextUnlock.taskIds.filter((id) => profile.tasks[id] !== 'complete'),
-                `${cohortLabel}の完了数にカウント`,
-              )
-            }
-          >
-            <span className="text-xs text-[var(--ui-muted)]">次のタスク解放まで</span>
-            <strong className="text-base font-semibold text-[var(--ui-accent)] tabular-nums">
-              あと{nextUnlock.remaining}件
-            </strong>
-            <span className="text-xs text-[var(--ui-muted)]">{cohortLabel}</span>
-          </button>
+          </div>
         )}
       </section>
       <section
