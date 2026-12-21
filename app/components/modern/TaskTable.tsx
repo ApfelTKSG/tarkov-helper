@@ -24,8 +24,7 @@ import { COLLECTOR_ID } from './CollectorBadge';
 import ApiImage from './ApiImage';
 import TaskFirPopover from './TaskFirPopover';
 
-const [unknownGroup, ...knownGroups] = lockedGroups;
-const traderLockedGroups = [unknownGroup, ['unmet', '条件未達'] as const, ...knownGroups];
+
 const number = (value: number) => value.toLocaleString('ja-JP', { maximumFractionDigits: 3 });
 export default function TaskTable({
   tasks,
@@ -91,7 +90,7 @@ export default function TaskTable({
         .filter((task) => !rows.get(task.id)!.lock && profile.tasks[task.id] !== 'complete')
         .sort(compareColumn),
     },
-    ...traderLockedGroups.map(([id, label]) => ({
+    ...lockedGroups.map(([id, label]) => ({
       id,
       label,
       tasks: tasks

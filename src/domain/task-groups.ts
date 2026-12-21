@@ -9,8 +9,9 @@ import { taskLoyaltyColumn } from './task-columns.ts';
 
 export const lockedGroups = [
   ['unknown', '条件不明'],
-  ['playerLevel', 'レベル不足'],
   ['count', '前提タスク数不足'],
+  ['unmet', '条件未達'],
+  ['playerLevel', 'レベル不足'],
   ['task', '前提タスク未クリア'],
   ['level', 'LL不足'],
   ['multiple', '複数条件不足'],
