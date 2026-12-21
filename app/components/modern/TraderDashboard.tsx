@@ -358,10 +358,14 @@ export default function TraderDashboard({
           key={detailTask.id}
           task={detailTask}
           sidePanel
-          onTaskLink={(task) => {
-            if (task.trader !== trader.id) return false;
-            setDetailId(task.id);
-            return true;
+          onAccepted={() => {
+            onClearLinked();
+            setFilter('available');
+            setDetailId('');
+            notify(`${detailTask.name} を受注済みにしました`);
+            requestAnimationFrame(() =>
+              document.getElementById(`task-name-${detailTask.id}`)?.focus(),
+            );
           }}
           onClose={() => {
             setDetailId('');

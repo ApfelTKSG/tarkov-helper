@@ -17,13 +17,11 @@ import {
   compareLockRank,
   compareTaskMaps,
 } from '@/src/domain/task-groups';
-import { setTaskAvailability, type TaskAvailabilityChoice } from '@/src/domain/task-availability';
 import { traderNameToSlug } from '@/app/lib/traderSlug';
 import { taskVariantLabel } from '@/src/domain/task-variant';
 import { COLLECTOR_ID } from './CollectorBadge';
 import ApiImage from './ApiImage';
 import TaskFirPopover from './TaskFirPopover';
-
 
 const number = (value: number) => value.toLocaleString('ja-JP', { maximumFractionDigits: 3 });
 export default function TaskTable({
@@ -186,6 +184,7 @@ export default function TaskTable({
               <div className="min-w-0">
                 <button
                   type="button"
+                  id={`task-name-${task.id}`}
                   aria-label={`${task.name} 詳細を開く`}
                   onClick={(event) => onOpenTask(task, event.currentTarget)}
                   className="text-left font-medium text-[var(--ui-text)] underline-offset-4 hover:text-[var(--ui-accent)] hover:underline"
@@ -234,34 +233,6 @@ export default function TaskTable({
                 Wiki ↗
               </a>
             )}
-            {!complete &&
-              !assumed &&
-              (result.state !== 'eligible' ||
-                profile.taskAvailabilityOverrides?.[task.id] === 'available') && (
-                <select
-                  aria-label={`${task.name} 受注条件`}
-                  title="条件を自動判定するか指定"
-                  className="mt-1 block w-full rounded border border-transparent bg-transparent px-1 py-1 text-xs hover:border-slate-700 hover:bg-slate-800 text-slate-400 disabled:opacity-40"
-                  disabled={disabled}
-                  value={
-                    profile.taskAvailabilityOverrides?.[task.id] === 'available' ||
-                    (state === 'active' && result.state !== 'eligible')
-                      ? 'available'
-                      : 'automatic'
-                  }
-                  onChange={(event) => {
-                    if (
-                      edit((p) =>
-                        setTaskAvailability(p, task, event.target.value as TaskAvailabilityChoice),
-                      )
-                    )
-                      onSaved('受注状態を保存しました');
-                  }}
-                >
-                  <option value="automatic">自動判定</option>
-                  <option value="available">条件を無視</option>
-                </select>
-              )}
           </td>
         </tr>
       </Fragment>
@@ -331,7 +302,7 @@ export default function TaskTable({
                 {columnSort?.key === 'reputation' ? (columnSort.direction === 1 ? '↑' : '↓') : '↕'}
               </button>
             </th>
-            <th className="px-3 py-2.5 text-right font-normal">Wiki・受注</th>
+            <th className="px-3 py-2.5 text-right font-normal">Wiki</th>
           </tr>
         </thead>
         {sections.map((section) => {

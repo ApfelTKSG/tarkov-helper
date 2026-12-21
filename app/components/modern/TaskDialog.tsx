@@ -7,12 +7,12 @@ import TaskPanel from './TaskPanel';
 export default function TaskDialog({
   task,
   sidePanel = false,
-  onTaskLink,
+  onAccepted,
   onClose,
 }: {
   task: GameTask;
   sidePanel?: boolean;
-  onTaskLink?: (task: GameTask) => boolean;
+  onAccepted?: () => void;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -56,7 +56,7 @@ export default function TaskDialog({
           閉じる（Esc）
         </button>
       </div>
-      <TaskPanel task={task} onTaskLink={onTaskLink} assumeUnknownAvailable={sidePanel} />
+      <TaskPanel task={task} onAccepted={onAccepted} assumeUnknownAvailable={sidePanel} />
     </dialog>
   );
 }
