@@ -150,10 +150,9 @@ export default function TaskLocationMap({
               選択を解除
             </button>
           </div>
-          <FirQuickSearch />
           <div
             data-task-scroll
-            className="min-h-0 max-h-[65dvh] flex-1 space-y-3 overflow-y-auto overscroll-contain [overflow-anchor:none] [scrollbar-gutter:stable] lg:max-h-none"
+            className="min-h-0 max-h-[65dvh] flex-1 space-y-3 overflow-y-auto overscroll-contain pb-16 [overflow-anchor:none] [scrollbar-gutter:stable] lg:max-h-none"
           >
             <MapTaskSelectionTable
               tasks={tasks}
@@ -443,6 +442,7 @@ export default function TaskLocationMap({
         </div>
       </div>
       <TaskPinConnections root={section} taskId={connectedTask} />
+      <FirQuickSearch />
     </section>
   );
 }
