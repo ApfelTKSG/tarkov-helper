@@ -97,7 +97,7 @@ test('LL target reports independent gaps and reward-based count without inferrin
   assert.equal(result.availableReputation, 0.6);
   assert.equal(loyaltyGoal(trader, p, tasks, 3).minimumTasks, undefined);
   delete p.traders.trader.reputation;
-  assert.equal(loyaltyGoal(trader, p, tasks).reputationGap, undefined);
+  assert.equal(loyaltyGoal(trader, p, tasks).reputationGap, 0.7);
   assert.equal(loyaltyGoal(trader, p, tasks).minimumTasks, undefined);
 });
 

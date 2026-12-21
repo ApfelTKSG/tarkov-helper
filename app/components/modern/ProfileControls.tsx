@@ -11,7 +11,7 @@ import {
 import { updateDatabase } from '@/src/client/profile-store';
 import { deriveLoyaltyLevel } from '@/src/domain/progression';
 import type { GameMode } from '@/src/domain/game';
-import { traderUnlocked, visibleTrader } from '@/src/domain/traders';
+import { effectiveTraderProgress, visibleTrader } from '@/src/domain/traders';
 import ApiImage from './ApiImage';
 
 const field = 'ui-control';
@@ -192,18 +192,19 @@ export default function ProfileControls({
         <p className="my-3 text-sm text-slate-300">
           実際のゲームの値を入力してください。LLを「自動」にすると、PMCレベルと信頼度から計算します。JaegerはIntroduction、RefはEasy
           Money - Part 1の完了で自動解放します。
-          タスク完了・失敗の信頼度は自動反映します。未入力の場合は0から加算します。デイリーなどの変動はここで現在値に修正できます。既存の完了済みタスクには遡って加算しません。
+          信頼度は0から始まり、タスク完了・失敗で自動反映されます。エディション特典やデイリーの変動は、ゲーム内の現在値に合わせて修正できます。既存の完了済みタスクには遡って加算しません。
         </p>
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {snapshot?.traders
             .filter((t) => t.levels.length && visibleTrader(t))
             .map((trader) => {
               const progress = profile.traders[trader.id] ?? {};
+              const { reputation, unlocked } = effectiveTraderProgress(trader, profile);
               const calculated = deriveLoyaltyLevel(
                 profile.level,
-                progress.reputation,
+                reputation,
                 trader.levels,
-                traderUnlocked(trader.id, profile),
+                unlocked,
               );
               return (
                 <fieldset key={trader.id} className="rounded border border-slate-600 p-3">
@@ -216,8 +217,7 @@ export default function ProfileControls({
                         className={`${field} w-24`}
                         type="number"
                         step="any"
-                        placeholder="未入力"
-                        value={progress.reputation ?? ''}
+                        value={reputation}
                         disabled={!!storageError}
                         onChange={(e) => {
                           const reputation =

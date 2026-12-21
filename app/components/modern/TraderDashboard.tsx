@@ -177,9 +177,8 @@ export default function TraderDashboard({
               aria-label={`${trader.name} 現在の信頼度`}
               type="number"
               step="0.01"
-              placeholder="未入力"
               className={`${control} w-20 text-slate-100`}
-              value={goal.current.reputation ?? ''}
+              value={goal.current.reputation}
               disabled={disabled}
               onChange={(event) => {
                 const reputation =
@@ -224,11 +223,9 @@ export default function TraderDashboard({
             title={
               goal.minimumTasks
                 ? `押すと今できる候補を10秒間強調します。その中から${goal.minimumTasks}件で不足分の信頼度を稼げます。PMCレベルなどは別条件です。`
-                : goal.reputationGap === undefined
-                  ? '現在の信頼度を入力すると候補を表示します。'
-                  : goal.reputationGap === 0
-                    ? '必要な信頼度は達成済みです。'
-                    : '今できるタスクだけでは不足分の信頼度を満たせません。'
+                : goal.reputationGap === 0
+                  ? '必要な信頼度は達成済みです。'
+                  : '今できるタスクだけでは不足分の信頼度を満たせません。'
             }
             onClick={() =>
               showCandidates(
@@ -240,11 +237,7 @@ export default function TraderDashboard({
           >
             <span className="text-xs text-[var(--ui-muted)]">LL {goal.target.level}まで</span>
             <strong className="text-base font-semibold text-[var(--ui-accent)] tabular-nums">
-              {goal.reputationGap === undefined
-                ? '信頼度を入力'
-                : goal.reputationGap === 0
-                  ? '信頼度達成'
-                  : `信頼度 あと${number(goal.reputationGap)}`}
+              {goal.reputationGap ? `信頼度 あと${number(goal.reputationGap)}` : '信頼度達成'}
             </strong>
             {goal.playerLevelGap !== undefined && goal.playerLevelGap > 0 && (
               <span className="text-xs text-[var(--ui-muted)]">

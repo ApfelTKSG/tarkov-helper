@@ -34,10 +34,9 @@ export function loyaltyGoal(
     requestedLevel === undefined
       ? levels.find((level) => level.level > (current.level ?? 1))
       : levels.find((level) => level.level === requestedLevel);
-  const reputationGap =
-    target && current.reputation !== undefined
-      ? rounded(Math.max(0, target.requiredReputation - current.reputation))
-      : undefined;
+  const reputationGap = target
+    ? rounded(Math.max(0, target.requiredReputation - current.reputation))
+    : undefined;
   const playerLevelGap =
     target && profile.level !== undefined
       ? Math.max(0, target.requiredPlayerLevel - profile.level)
