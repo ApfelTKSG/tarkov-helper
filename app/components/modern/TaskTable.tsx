@@ -106,15 +106,7 @@ export default function TaskTable({
       .map((id) => snapshot.maps.find((map) => map.id === id)?.name ?? id)
       .join(' / ');
     const lock = locks.get(task.id);
-    const status = complete
-      ? { label: '完了', color: 'text-emerald-300' }
-      : state === 'failed'
-        ? { label: '失敗', color: 'text-red-300' }
-        : state === 'active'
-          ? { label: '受注中', color: 'text-[var(--ui-accent)]' }
-          : actionable
-            ? { label: '受注可能', color: 'text-[var(--ui-accent)]' }
-            : { label: lock?.uncertain ? '要確認' : '条件未達', color: 'text-[var(--ui-muted)]' };
+
     const levelLabel = lock && task.minPlayerLevel ? `レベル ${task.minPlayerLevel}～` : '';
     const metadata = [variant, levelLabel, lock?.hint !== levelLabel ? lock?.hint : '']
       .filter(Boolean)
@@ -190,12 +182,9 @@ export default function TaskTable({
                 >
                   {task.name}
                 </button>
-                <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                  <span className={`ui-badge ${status.color}`}>{status.label}</span>
-                  {task.id === COLLECTOR_ID && (
-                    <span className="ui-badge text-amber-300">Kappa</span>
-                  )}
-                </div>
+                {task.id === COLLECTOR_ID && (
+                  <span className="ui-badge ml-2 text-amber-300">Kappa</span>
+                )}
                 {metadata && (
                   <p className="mt-1 truncate text-xs text-slate-400" title={metadata}>
                     {metadata}
@@ -309,7 +298,7 @@ export default function TaskTable({
               <button
                 type="button"
                 className="block h-full w-full px-3 py-2.5 text-left hover:bg-slate-800 hover:text-slate-100"
-                title="受注可能なタスクだけを昇順・降順・標準順に切り替え"
+                title="進行可能なタスクだけを昇順・降順・標準順に切り替え"
                 onClick={() => toggleSort('map')}
               >
                 Map {columnSort?.key === 'map' ? (columnSort.direction === 1 ? '↑' : '↓') : '↕'}
@@ -330,7 +319,7 @@ export default function TaskTable({
               <button
                 type="button"
                 className="block h-full w-full px-3 py-2.5 text-right hover:bg-slate-800 hover:text-slate-100"
-                title="受注可能なタスクだけを昇順・降順・標準順に切り替え"
+                title="進行可能なタスクだけを昇順・降順・標準順に切り替え"
                 onClick={() => toggleSort('reputation')}
               >
                 信頼度{' '}

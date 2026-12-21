@@ -128,7 +128,7 @@ body {
     color: var(--ui-accent);
   }
   .ui-task-row {
-    height: 64px;
+    height: 52px;
   }
   .ui-task-row:hover {
     background: var(--ui-surface);
