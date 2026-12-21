@@ -107,10 +107,7 @@ export default function TaskTable({
       .join(' / ');
     const lock = locks.get(task.id);
 
-    const levelLabel = lock && task.minPlayerLevel ? `レベル ${task.minPlayerLevel}～` : '';
-    const metadata = [variant, levelLabel, lock?.hint !== levelLabel ? lock?.hint : '']
-      .filter(Boolean)
-      .join(' · ');
+    const metadata = [variant, lock?.hint].filter(Boolean).join(' · ');
     return (
       <Fragment key={task.id}>
         <tr
