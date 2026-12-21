@@ -44,6 +44,7 @@ export default function ItemOverview({
       profile,
       entry.value >= entry.maximum,
       COLLECTOR_ID,
+      entry.loyalty.rank,
     ),
   }));
   const visible = entries
@@ -65,7 +66,7 @@ export default function ItemOverview({
   return (
     <>
       <div className="flex shrink-0 items-center justify-between gap-3 text-xs text-slate-400">
-        <span>{visible.length}種類 · LLが早い用途から表示</span>
+        <span>{visible.length}種類 · LL順 · 未完了の前提タスク数も考慮</span>
         <span>
           確保済み{' '}
           <span className="tabular-nums text-slate-200">

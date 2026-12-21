@@ -3,7 +3,7 @@ import type { Profile } from './profiles';
 import type { Availability } from './progression';
 import type { ItemDemand } from './items';
 import { taskLock, compareLockRank } from './task-groups.ts';
-import { taskLoyaltyColumn } from './task-columns.ts';
+import { firTaskLoyalty } from './fir-catalog.ts';
 import { isActionable } from './trader-dashboard.ts';
 
 /** A display heuristic, never an eligibility decision: near = <=5 levels, 3 completions,
@@ -31,10 +31,10 @@ export function firTaskPriority(
     favorite: profile.favorites.includes(task.id),
     rank: [
       phase,
-      taskLoyaltyColumn(task, snapshot.tasks) || Infinity,
+      firTaskLoyalty(task, snapshot.tasks) || Infinity,
+      gaps?.tasks ?? 0,
       task.minPlayerLevel ?? 0,
       gaps?.completions ?? 0,
-      gaps?.tasks ?? 0,
       gaps?.loyaltyLevels ?? 0,
     ],
   };
@@ -46,6 +46,7 @@ export function firItemPriority(
   profile: Profile,
   secured: boolean,
   collectorId: string,
+  loyaltyRank = Infinity,
 ) {
   // An already secured early-game objective must not pull a late-game demand upward.
   const remaining = demands.filter(
@@ -55,8 +56,12 @@ export function firItemPriority(
   const favorite = !secured && remaining.some((demand) => priorities.get(demand.taskId)?.favorite);
   const collectorOnly =
     remaining.length > 0 && remaining.every((demand) => demand.taskId === collectorId);
-  const rank = remaining
-    .map((demand) => priorities.get(demand.taskId)?.rank ?? [3, Infinity])
+  const ranks = remaining
+    .filter((demand) => demand.taskId !== collectorId)
+    .map((demand) => priorities.get(demand.taskId)?.rank ?? [3, Infinity]);
+  // In an LL group, use the unfilled demands that placed the item in that group.
+  const rank = ranks
+    .filter((taskRank) => loyaltyRank > 4 || taskRank[1] === loyaltyRank)
     .sort(compareLockRank)[0] ?? [3, Infinity];
   return {
     favorite,
