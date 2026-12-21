@@ -11,7 +11,7 @@ import { traderNameToSlug } from '@/app/lib/traderSlug';
 import { changeTaskState } from '@/src/domain/task-reputation';
 import CollectorBadge, { COLLECTOR_ID } from './CollectorBadge';
 import { taskVariantLabel } from '@/src/domain/task-variant';
-import { taskGraphStatus } from '@/src/domain/task-presentation';
+import { taskGraphStatus, taskRewardLabels } from '@/src/domain/task-presentation';
 import { setTaskAvailability, type TaskAvailabilityChoice } from '@/src/domain/task-availability';
 
 export const stateNames: Record<TaskState, string> = {
@@ -76,6 +76,9 @@ export default function TaskPanel({
           <h3 className="text-lg font-semibold">
             {task.name} {task.id === COLLECTOR_ID && <CollectorBadge />}
           </h3>
+          <p className="text-xs text-[var(--ui-muted)] tabular-nums">
+            {taskRewardLabels(task).experience}
+          </p>
           {variant && <p className="text-xs text-[var(--ui-muted)]">{variant}</p>}
         </div>
         <div className="flex items-center gap-2">
