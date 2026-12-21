@@ -77,7 +77,7 @@ export default function TaskTable({
       const assumed = isTraderTaskAssumedAvailable(task, profile, result);
       const lock = assumed
         ? taskConditionLock(task, profile, result, snapshot)
-        : taskLock(task, profile, result, snapshot);
+        : taskLock(task, profile, result, snapshot, { checkCountLoyalty: true });
       // Unclassified locks with a known blocker belong in the red group.
       const group = lock?.group === 'unknown' && !assumed ? 'unmet' : lock?.group;
       return [task.id, { result, assumed, lock, group }];

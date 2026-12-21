@@ -99,6 +99,47 @@ test('verified counters sort by remaining tasks and honor strict greater-than th
   assert.equal(lock(four, p).group, 'count');
 });
 
+test('the trader count group only shows tasks at or below the current LL', () => {
+  const p = createProfile('regular', null);
+  p.progressionRuleRevision = 'r';
+  p.progressionCounters = {
+    counter: {
+      revision: 'r',
+      verification: 'verified',
+      coverage: 'complete',
+      taskIds: ['a'],
+      proof: [],
+    },
+  };
+
+  const tasks = [1, 2, 3, undefined].map((level) =>
+    task(`tier-${level}`, {
+      supplementLoyaltyLevel: level,
+      otherRequirements: [
+        {
+          id: 'gate',
+          type: 'globalVariable',
+          variableId: 'counter',
+          value: 1,
+          compareMethod: '>=',
+        },
+      ],
+    }),
+  );
+  const classify = (t) =>
+    taskLock(t, p, evaluateAvailability(t, p), snapshot(tasks), { checkCountLoyalty: true });
+  p.traders.trader = { level: 2 };
+  assert.deepEqual(
+    tasks.map((t) => classify(t).group),
+    ['count', 'count', 'multiple', 'multiple'],
+  );
+  assert.equal(classify(tasks[2]).hint, 'あと1タスク · LL 3～');
+  assert.match(classify(tasks[3]).hint, /LL要確認/);
+
+  p.traders.trader.level = 3;
+  assert.equal(classify(tasks[2]).group, 'count');
+});
+
 test('count groups keep LL cohorts together before sorting by remaining count', () => {
   const p = createProfile('regular', null);
   p.progressionRuleRevision = 'r';

@@ -25,12 +25,15 @@ type TaskLock = {
   shortages?: { playerLevels: number; completions: number; tasks: number; loyaltyLevels: number };
 };
 
+type TaskLockOptions = { checkCountLoyalty?: boolean };
+
 /** Unknown gates stay explicit; they are never inferred to be a known shortage. */
 export function taskLock(
   task: GameTask,
   profile: Profile,
   result: Availability,
   snapshot: GameSnapshot,
+  { checkCountLoyalty }: TaskLockOptions = {},
 ): TaskLock | undefined {
   if (profile.tasks[task.id] === 'complete' || isActionable(task, profile, result))
     return undefined;
@@ -40,7 +43,7 @@ export function taskLock(
       rank: [taskLoyaltyColumn(task, snapshot.tasks) || Infinity],
       hint: '失敗',
     };
-  return taskConditionLock(task, profile, result, snapshot);
+  return taskConditionLock(task, profile, result, snapshot, { checkCountLoyalty });
 }
 
 /** Classify the conditions independently of recorded acceptance and manual overrides. */
@@ -49,6 +52,7 @@ export function taskConditionLock(
   profile: Profile,
   result: Availability,
   snapshot: GameSnapshot,
+  { checkCountLoyalty }: TaskLockOptions = {},
 ): TaskLock | undefined {
   if (
     result.conditions.every((condition) => condition.state === 'met') &&
@@ -141,6 +145,19 @@ export function taskConditionLock(
     }
     prerequisiteCount = seen.size || 1;
     hints.push(`未完了の前提 ${seen.size || 1}件`);
+  }
+  if (checkCountLoyalty && categories.size === 1 && categories.has('count') && !unknown) {
+    const trader = snapshot.traders.find((entry) => entry.id === task.trader);
+    const current = trader ? effectiveTraderProgress(trader, profile).level : undefined;
+    if (!Number.isFinite(tier) || current === undefined) {
+      unknown = true;
+      hints.push('LL要確認');
+    } else if (tier > current) {
+      categories.add('level');
+      loyaltyLevel = tier;
+      loyaltyGap = tier - current;
+      hints.push(`LL ${tier}～`);
+    }
   }
   const group: Group =
     categories.size > 1 || (categories.size > 0 && unknown)
