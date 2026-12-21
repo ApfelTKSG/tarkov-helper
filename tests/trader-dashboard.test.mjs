@@ -5,6 +5,8 @@ import {
   unlockMilestones,
   taskUnlockImpact,
   isActionable,
+  isTraderTaskAssumedAvailable,
+  isTraderTaskActionable,
   countCohortLabel,
 } from '../src/domain/trader-dashboard.ts';
 import { evaluateAvailability } from '../src/domain/progression.ts';
@@ -209,6 +211,31 @@ test('unknown and blocked tasks remain non-actionable until explicitly accepted'
   assert.equal(isActionable(a, p, { state: 'unknown' }), true);
   p.tasks.a = 'complete';
   assert.equal(isActionable(a, p, { state: 'eligible' }), false);
+});
+
+test('trader workspace permits unverified tasks without bypassing known gates or changing progress', () => {
+  const p = profile();
+  const unknown = { ...task('unknown'), otherRequirements: [{ id: 'dialogue', type: 'dialogue' }] };
+  const result = evaluateAvailability(unknown, p);
+  assert.equal(isTraderTaskAssumedAvailable(unknown, p, result), true);
+  assert.equal(isTraderTaskActionable(unknown, p, result), true);
+  assert.equal(isActionable(unknown, p, result), false);
+  assert.deepEqual(p.tasks, {});
+
+  p.taskAvailabilityOverrides = { unknown: 'available' };
+  assert.equal(isTraderTaskAssumedAvailable(unknown, p, evaluateAvailability(unknown, p)), true);
+  delete p.taskAvailabilityOverrides.unknown;
+  for (const blocked of [
+    { ...unknown, minPlayerLevel: 10 },
+    { ...unknown, trader: '5c0647fdd443bc2504c2d371' },
+    { ...unknown, trader: '638f541a29ffd1183d187f57' },
+  ]) {
+    assert.equal(isTraderTaskActionable(blocked, p, evaluateAvailability(blocked, p)), false);
+  }
+  for (const state of ['complete', 'failed']) {
+    p.tasks.unknown = state;
+    assert.equal(isTraderTaskActionable(unknown, p, result), false);
+  }
 });
 
 test('locked trader is not recommended before its unlock quest, while manual acceptance is respected', () => {

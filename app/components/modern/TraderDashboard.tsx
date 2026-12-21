@@ -5,7 +5,7 @@ import Link from 'next/link';
 import type { GameTask, GameTrader } from '@/src/domain/game';
 import { useGame } from '@/app/context/GameContext';
 import {
-  isActionable,
+  isTraderTaskActionable,
   countCohortLabel,
   loyaltyGoal,
   standingReward,
@@ -71,7 +71,7 @@ export default function TraderDashboard({
   const disabled = !ready || !!storageError;
   const results = new Map(snapshot.tasks.map((task) => [task.id, availability(task)]));
   const evaluate = (task: GameTask) => results.get(task.id)!;
-  const available = tasks.filter((task) => isActionable(task, profile, evaluate(task)));
+  const available = tasks.filter((task) => isTraderTaskActionable(task, profile, evaluate(task)));
   const completed = tasks.filter((task) => profile.tasks[task.id] === 'complete');
   const favorites = tasks.filter(
     (task) => profile.tasks[task.id] !== 'complete' && profile.favorites.includes(task.id),
@@ -85,7 +85,7 @@ export default function TraderDashboard({
       (task) =>
         ids.includes(task.id) &&
         matchesPrestige(task, profile.prestige) &&
-        isActionable(task, profile, evaluate(task)),
+        isTraderTaskActionable(task, profile, evaluate(task)),
     );
   const nextUnlock =
     milestones.find((milestone) => hasAvailable(milestone.taskIds)) ?? milestones[0];
@@ -117,8 +117,8 @@ export default function TraderDashboard({
     )
     .sort((a, b) => {
       const order =
-        Number(isActionable(b, profile, evaluate(b))) -
-        Number(isActionable(a, profile, evaluate(a)));
+        Number(isTraderTaskActionable(b, profile, evaluate(b))) -
+        Number(isTraderTaskActionable(a, profile, evaluate(a)));
       if (order) return order;
       const first = taskUnlockImpact(a.id, milestones),
         second = taskUnlockImpact(b.id, milestones);

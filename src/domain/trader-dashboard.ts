@@ -21,7 +21,30 @@ export function isActionable(task: GameTask, profile: ProgressProfile, result: A
   );
 }
 
-/** A minimum count from known, currently available rewards; not a promise about unlocks. */
+export function isTraderTaskAssumedAvailable(
+  task: GameTask,
+  profile: ProgressProfile,
+  result: Availability,
+) {
+  const state = profile.tasks[task.id];
+  return (
+    state !== 'complete' &&
+    state !== 'failed' &&
+    traderUnlocked(task.trader, profile) &&
+    result.conditions.some((condition) => condition.state === 'unknown') &&
+    !result.conditions.some((condition) => condition.state === 'unmet')
+  );
+}
+
+export function isTraderTaskActionable(
+  task: GameTask,
+  profile: ProgressProfile,
+  result: Availability,
+) {
+  return isActionable(task, profile, result) || isTraderTaskAssumedAvailable(task, profile, result);
+}
+
+/** A minimum count from currently actionable rewards; not a promise about unlocks. */
 export function loyaltyGoal(
   trader: GameTrader,
   profile: ProgressProfile,

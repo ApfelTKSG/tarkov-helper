@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useGame } from '@/app/context/GameContext';
+import { isTraderTaskAssumedAvailable } from '@/src/domain/trader-dashboard';
 import type { GameTask, Objective } from '@/src/domain/game';
 import type { TaskState } from '@/src/domain/progression';
 import { traderNameToSlug } from '@/app/lib/traderSlug';
@@ -70,12 +71,15 @@ export function ObjectiveProgress({ taskId, objective }: { taskId: string; objec
 export default function TaskPanel({
   task,
   onTaskLink,
+  assumeUnknownAvailable = false,
 }: {
   task: GameTask;
+  assumeUnknownAvailable?: boolean;
   onTaskLink?: (task: GameTask) => boolean;
 }) {
   const { profile, snapshot, edit, availability, storageError } = useGame();
   const result = availability(task);
+  const assumed = assumeUnknownAvailable && isTraderTaskAssumedAvailable(task, profile, result);
   const needsManualConfirmation =
     result.conditions.some((condition) => condition.state === 'unknown') &&
     !result.conditions.some((condition) => condition.state === 'unmet');
@@ -131,7 +135,7 @@ export default function TaskPanel({
           >
             {favorite ? '★' : '☆'}
           </button>
-          {taskState === 'unstarted' && result.state !== 'eligible' ? (
+          {taskState === 'unstarted' && result.state !== 'eligible' && !assumed ? (
             <span className="text-sm text-slate-400">
               {result.state === 'blocked' ? '受けられない' : '条件未確認'}
             </span>
@@ -174,42 +178,53 @@ export default function TaskPanel({
         {' · '}状態変更時に自動反映。取り消すと反映分を戻します。
       </p>
       <div className="my-3 flex flex-wrap items-center gap-3 text-sm">
-        {result.state !== 'eligible' && (
+        {assumed && (
+          <p className="rounded bg-amber-950 px-2 py-1 text-amber-200">
+            条件不明 · 進行可能として扱います
+          </p>
+        )}
+        {!assumed && result.state !== 'eligible' && (
           <span
             className={`rounded px-2 py-1 ${result.state === 'blocked' ? 'bg-red-950 text-red-200' : 'bg-amber-950 text-amber-200'}`}
           >
             {availabilityNames[result.state]}
           </span>
         )}
-        <label className="flex flex-wrap items-center gap-2">
-          {needsManualConfirmation ? 'ゲーム内の表示' : '受注条件'}
-          <select
-            aria-label={`${task.name} ${needsManualConfirmation ? 'ゲーム内の表示' : '受注条件'}`}
-            className={control}
-            value={
-              profile.taskAvailabilityOverrides?.[task.id] === 'available'
-                ? 'available'
-                : 'automatic'
-            }
-            disabled={!!storageError}
-            onChange={(e) =>
-              edit((p) => setTaskAvailability(p, task, e.target.value as TaskAvailabilityChoice))
-            }
-          >
-            <option value="automatic">
-              {needsManualConfirmation ? '出ていない' : '条件自動判定'}
-            </option>
-            <option value="available">
-              {needsManualConfirmation ? '出ている' : '条件を無視して受注可能にする'}
-            </option>
-          </select>
-        </label>
-        <p className="w-full text-xs text-slate-300">
-          {needsManualConfirmation
-            ? 'ゲーム内にタスクが出ているかを選んでください。「出ている」で受注可能、「出ていない」で半透明になります。'
-            : '条件自動判定では、条件未達・未確認のタスクを半透明にします。条件を無視すると受注可能になります。'}
-          切り替えると現在の完了・失敗・受注記録を解除します。受注可能にしても完了にはなりません。
-        </p>
+        {!assumed && (
+          <>
+            <label className="flex flex-wrap items-center gap-2">
+              {needsManualConfirmation ? 'ゲーム内の表示' : '受注条件'}
+              <select
+                aria-label={`${task.name} ${needsManualConfirmation ? 'ゲーム内の表示' : '受注条件'}`}
+                className={control}
+                value={
+                  profile.taskAvailabilityOverrides?.[task.id] === 'available'
+                    ? 'available'
+                    : 'automatic'
+                }
+                disabled={!!storageError}
+                onChange={(e) =>
+                  edit((p) =>
+                    setTaskAvailability(p, task, e.target.value as TaskAvailabilityChoice),
+                  )
+                }
+              >
+                <option value="automatic">
+                  {needsManualConfirmation ? '出ていない' : '条件自動判定'}
+                </option>
+                <option value="available">
+                  {needsManualConfirmation ? '出ている' : '条件を無視して受注可能にする'}
+                </option>
+              </select>
+            </label>
+            <p className="w-full text-xs text-slate-300">
+              {needsManualConfirmation
+                ? 'ゲーム内にタスクが出ているかを選んでください。「出ている」で受注可能、「出ていない」で半透明になります。'
+                : '条件自動判定では、条件未達・未確認のタスクを半透明にします。条件を無視すると受注可能になります。'}
+              切り替えると現在の完了・失敗・受注記録を解除します。受注可能にしても完了にはなりません。
+            </p>
+          </>
+        )}
         {task.wikiLink && (
           <a
             className="text-sky-300 hover:underline"

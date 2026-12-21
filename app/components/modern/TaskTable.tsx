@@ -3,7 +3,11 @@ import { Fragment, useState } from 'react';
 import Link from 'next/link';
 import type { GameTask } from '@/src/domain/game';
 import { useGame } from '@/app/context/GameContext';
-import { isActionable, standingReward } from '@/src/domain/trader-dashboard';
+import {
+  isActionable,
+  isTraderTaskAssumedAvailable,
+  standingReward,
+} from '@/src/domain/trader-dashboard';
 import { taskSummary } from '@/src/domain/task-row';
 import { taskMapIds } from '@/src/domain/maps';
 import {
@@ -64,25 +68,32 @@ export default function TaskTable({
           ? compareTaskMaps(a, b, snapshot)
           : standingReward(a, reputationTrader ?? a.trader) -
             standingReward(b, reputationTrader ?? b.trader));
-  const locks = new Map(
-    tasks.map((task) => [task.id, taskLock(task, profile, availability(task), snapshot)]),
+  const rows = new Map(
+    tasks.map((task) => {
+      const result = availability(task);
+      const assumed = isTraderTaskAssumedAvailable(task, profile, result);
+      const lock = assumed
+        ? taskConditionLock(task, profile, result, snapshot)
+        : taskLock(task, profile, result, snapshot);
+      return [task.id, { result, assumed, lock }];
+    }),
   );
   const sections = [
     {
       id: 'available',
       label: '',
       tasks: tasks
-        .filter((task) => !locks.get(task.id) && profile.tasks[task.id] !== 'complete')
+        .filter((task) => !rows.get(task.id)!.lock && profile.tasks[task.id] !== 'complete')
         .sort(compareColumn),
     },
     ...lockedGroups.map(([id, label]) => ({
       id,
       label,
       tasks: tasks
-        .filter((task) => locks.get(task.id)?.group === id)
+        .filter((task) => rows.get(task.id)!.lock?.group === id)
         .sort(
           (a, b) =>
-            compareLockRank(locks.get(a.id)!.rank, locks.get(b.id)!.rank) ||
+            compareLockRank(rows.get(a.id)!.lock!.rank, rows.get(b.id)!.lock!.rank) ||
             a.name.localeCompare(b.name),
         ),
     })),
@@ -95,17 +106,15 @@ export default function TaskTable({
   const renderTask = (task: GameTask) => {
     const state = profile.tasks[task.id],
       complete = state === 'complete';
-    const result = availability(task),
-      actionable = isActionable(task, profile, result);
+    const { result, assumed, lock } = rows.get(task.id)!;
+    const actionable = assumed || isActionable(task, profile, result);
     const reward = standingReward(task, reputationTrader ?? task.trader);
     const summary = taskSummary(task);
-    const manualConfirmation =
-      taskConditionLock(task, profile, result, snapshot)?.group === 'unknown';
+
     const variant = taskVariantLabel(task, snapshot.tasks);
     const mapNames = taskMapIds(task)
       .map((id) => snapshot.maps.find((map) => map.id === id)?.name ?? id)
       .join(' / ');
-    const lock = locks.get(task.id);
 
     const metadata = [variant, lock?.hint].filter(Boolean).join(' · ');
     return (
@@ -222,13 +231,12 @@ export default function TaskTable({
               </a>
             )}
             {!complete &&
+              !assumed &&
               (result.state !== 'eligible' ||
                 profile.taskAvailabilityOverrides?.[task.id] === 'available') && (
                 <select
-                  aria-label={`${task.name} ${manualConfirmation ? 'ゲーム内の表示' : '受注条件'}`}
-                  title={
-                    manualConfirmation ? 'ゲーム内に出ているかを記録' : '条件を自動判定するか指定'
-                  }
+                  aria-label={`${task.name} 受注条件`}
+                  title="条件を自動判定するか指定"
                   className="mt-1 block w-full rounded border border-transparent bg-transparent px-1 py-1 text-xs hover:border-slate-700 hover:bg-slate-800 text-slate-400 disabled:opacity-40"
                   disabled={disabled}
                   value={
@@ -246,12 +254,8 @@ export default function TaskTable({
                       onSaved('受注状態を保存しました');
                   }}
                 >
-                  <option value="automatic">
-                    {manualConfirmation ? '出ていない' : '自動判定'}
-                  </option>
-                  <option value="available">
-                    {manualConfirmation ? '出ている' : '条件を無視'}
-                  </option>
+                  <option value="automatic">自動判定</option>
+                  <option value="available">条件を無視</option>
                 </select>
               )}
           </td>

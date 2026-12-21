@@ -56,7 +56,7 @@ export default function TaskDialog({
           閉じる（Esc）
         </button>
       </div>
-      <TaskPanel task={task} onTaskLink={onTaskLink} />
+      <TaskPanel task={task} onTaskLink={onTaskLink} assumeUnknownAvailable={sidePanel} />
     </dialog>
   );
 }
