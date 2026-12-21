@@ -23,6 +23,9 @@ import { taskVariantLabel } from '@/src/domain/task-variant';
 import { COLLECTOR_ID } from './CollectorBadge';
 import ApiImage from './ApiImage';
 import TaskFirPopover from './TaskFirPopover';
+
+const [unknownGroup, ...knownGroups] = lockedGroups;
+const traderLockedGroups = [unknownGroup, ['unmet', '条件未達'] as const, ...knownGroups];
 const number = (value: number) => value.toLocaleString('ja-JP', { maximumFractionDigits: 3 });
 export default function TaskTable({
   tasks,
@@ -75,7 +78,9 @@ export default function TaskTable({
       const lock = assumed
         ? taskConditionLock(task, profile, result, snapshot)
         : taskLock(task, profile, result, snapshot);
-      return [task.id, { result, assumed, lock }];
+      // Unclassified locks with a known blocker belong in the red group.
+      const group = lock?.group === 'unknown' && !assumed ? 'unmet' : lock?.group;
+      return [task.id, { result, assumed, lock, group }];
     }),
   );
   const sections = [
@@ -86,11 +91,11 @@ export default function TaskTable({
         .filter((task) => !rows.get(task.id)!.lock && profile.tasks[task.id] !== 'complete')
         .sort(compareColumn),
     },
-    ...lockedGroups.map(([id, label]) => ({
+    ...traderLockedGroups.map(([id, label]) => ({
       id,
       label,
       tasks: tasks
-        .filter((task) => rows.get(task.id)!.lock?.group === id)
+        .filter((task) => rows.get(task.id)!.group === id)
         .sort(
           (a, b) =>
             compareLockRank(rows.get(a.id)!.lock!.rank, rows.get(b.id)!.lock!.rank) ||
@@ -106,7 +111,7 @@ export default function TaskTable({
   const renderTask = (task: GameTask) => {
     const state = profile.tasks[task.id],
       complete = state === 'complete';
-    const { result, assumed, lock } = rows.get(task.id)!;
+    const { result, assumed, lock, group } = rows.get(task.id)!;
     const actionable = assumed || isActionable(task, profile, result);
     const reward = standingReward(task, reputationTrader ?? task.trader);
     const summary = taskSummary(task);
@@ -125,7 +130,7 @@ export default function TaskTable({
           data-state={
             complete
               ? 'complete'
-              : lock?.group === 'unknown'
+              : group === 'unknown'
                 ? 'unknown'
                 : !actionable
                   ? 'locked'
