@@ -108,11 +108,13 @@ export default function GameWorkspace({
       <WorkspaceHeader trader={trader} section={section} />
       <main
         className={
-          tablePage
-            ? 'flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-3 py-3 sm:px-5'
-            : graphView
-              ? 'flex min-h-0 flex-1 flex-col gap-3 px-3 py-3 sm:px-5 [&>*]:shrink-0'
-              : 'mx-auto max-w-7xl space-y-5 px-4 py-6'
+          traderDashboard
+            ? 'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-3 sm:px-5 lg:overflow-hidden'
+            : tablePage
+              ? 'flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-3 py-3 sm:px-5'
+              : graphView
+                ? 'flex min-h-0 flex-1 flex-col gap-3 px-3 py-3 sm:px-5 [&>*]:shrink-0'
+                : 'mx-auto max-w-7xl space-y-5 px-4 py-6'
         }
       >
         {!tablePage && section !== 'home' && (

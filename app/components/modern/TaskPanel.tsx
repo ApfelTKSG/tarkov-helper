@@ -67,7 +67,13 @@ export function ObjectiveProgress({ taskId, objective }: { taskId: string; objec
     </div>
   );
 }
-export default function TaskPanel({ task }: { task: GameTask }) {
+export default function TaskPanel({
+  task,
+  onTaskLink,
+}: {
+  task: GameTask;
+  onTaskLink?: (task: GameTask) => boolean;
+}) {
   const { profile, snapshot, edit, availability, storageError } = useGame();
   const result = availability(task);
   const needsManualConfirmation =
@@ -241,6 +247,9 @@ export default function TaskPanel({ task }: { task: GameTask }) {
                   <Link
                     className="ml-2 text-sky-300 underline"
                     href={`/traders/${traderNameToSlug(trader.englishName)}#task-${referenced.id}`}
+                    onNavigate={(event) => {
+                      if (onTaskLink?.(referenced)) event.preventDefault();
+                    }}
                   >
                     前提を見る
                   </Link>
@@ -297,6 +306,9 @@ export default function TaskPanel({ task }: { task: GameTask }) {
                               <Link
                                 className="text-sky-300 underline"
                                 href={`/traders/${traderNameToSlug(giver.englishName)}#task-${id}`}
+                                onNavigate={(event) => {
+                                  if (onTaskLink?.(candidate)) event.preventDefault();
+                                }}
                               >
                                 {candidate.name}
                               </Link>

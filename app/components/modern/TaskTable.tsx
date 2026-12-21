@@ -25,6 +25,8 @@ export default function TaskTable({
   reputationTrader,
   onComplete,
   onSaved,
+  onOpenTask,
+  revealMatches,
   showTrader = false,
   highlightedTaskIds = [],
 }: {
@@ -32,6 +34,8 @@ export default function TaskTable({
   reputationTrader?: string;
   onComplete: (task: GameTask) => void;
   onSaved: (message: string) => void;
+  onOpenTask: (task: GameTask, trigger: HTMLButtonElement) => void;
+  revealMatches: boolean;
   showTrader?: boolean;
   highlightedTaskIds?: string[];
 }) {
@@ -101,7 +105,16 @@ export default function TaskTable({
     const mapNames = taskMapIds(task)
       .map((id) => snapshot.maps.find((map) => map.id === id)?.name ?? id)
       .join(' / ');
-    const lock = taskLock(task, profile, result, snapshot);
+    const lock = locks.get(task.id);
+    const status = complete
+      ? { label: '完了', color: 'text-emerald-300' }
+      : state === 'failed'
+        ? { label: '失敗', color: 'text-red-300' }
+        : state === 'active'
+          ? { label: '受注中', color: 'text-[var(--ui-accent)]' }
+          : actionable
+            ? { label: '受注可能', color: 'text-[var(--ui-accent)]' }
+            : { label: lock?.uncertain ? '要確認' : '条件未達', color: 'text-[var(--ui-muted)]' };
     const levelLabel = lock && task.minPlayerLevel ? `レベル ${task.minPlayerLevel}～` : '';
     const metadata = [variant, levelLabel, lock?.hint !== levelLabel ? lock?.hint : '']
       .filter(Boolean)
@@ -169,15 +182,20 @@ export default function TaskTable({
                 {profile.favorites.includes(task.id) && !complete ? '★' : '☆'}
               </button>
               <div className="min-w-0">
-                <p
-                  title={task.name}
-                  className={`line-clamp-2 font-medium ${complete ? 'text-emerald-300' : actionable ? 'text-slate-100' : 'text-slate-400'}`}
+                <button
+                  type="button"
+                  aria-label={`${task.name} 詳細を開く`}
+                  onClick={(event) => onOpenTask(task, event.currentTarget)}
+                  className="text-left font-medium text-[var(--ui-text)] underline-offset-4 hover:text-[var(--ui-accent)] hover:underline"
                 >
                   {task.name}
+                </button>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <span className={`ui-badge ${status.color}`}>{status.label}</span>
                   {task.id === COLLECTOR_ID && (
-                    <span className="ml-2 text-[10px] text-amber-300">Kappa</span>
+                    <span className="ui-badge text-amber-300">Kappa</span>
                   )}
-                </p>
+                </div>
                 {metadata && (
                   <p className="mt-1 truncate text-xs text-slate-400" title={metadata}>
                     {metadata}
@@ -260,19 +278,19 @@ export default function TaskTable({
       role="region"
       aria-label="タスク行（スクロール）"
       tabIndex={0}
-      className="min-h-0 flex-1 overflow-auto overscroll-contain border-t border-slate-700 [scrollbar-gutter:stable]"
+      className="min-h-0 flex-1 overflow-auto overscroll-contain rounded-b-xl [scrollbar-gutter:stable]"
     >
-      <table className="w-full min-w-[1040px] table-fixed text-left text-sm">
+      <table className="w-full min-w-[760px] table-fixed text-left text-sm">
         <colgroup>
           <col className="w-12" />
-          <col className="w-[23%]" />
+          <col className="w-[28%]" />
           <col className="w-28" />
           <col />
-          <col className="w-40" />
+          <col className="w-28 lg:w-36" />
           <col className="w-20" />
-          <col className="w-32" />
+          <col className="w-24 lg:w-32" />
         </colgroup>
-        <thead className="sticky top-0 z-10 bg-slate-900 text-xs text-slate-400">
+        <thead className="sticky top-0 z-10 bg-[var(--ui-raised)] text-xs text-[var(--ui-muted)]">
           <tr>
             <th className="px-3 py-2.5">
               <span className="sr-only">完了</span>
@@ -322,52 +340,64 @@ export default function TaskTable({
             <th className="px-3 py-2.5 text-right font-normal">Wiki・受注</th>
           </tr>
         </thead>
-        {sections.map((section) => (
-          <Fragment key={section.id}>
-            <tbody>
-              {section.id !== 'available' && (
-                <tr
-                  className="ui-task-group"
-                  data-state={
-                    section.id === 'complete'
-                      ? 'complete'
-                      : section.id === 'unknown'
-                        ? 'unknown'
-                        : 'locked'
-                  }
-                >
-                  <td colSpan={7} className="p-0">
-                    <button
-                      type="button"
-                      className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-[13px] hover:brightness-125"
-                      aria-expanded={openGroups.includes(section.id)}
-                      aria-controls={`group-${section.id}`}
-                      onClick={() =>
-                        setOpenGroups((ids) =>
-                          ids.includes(section.id)
-                            ? ids.filter((id) => id !== section.id)
-                            : [...ids, section.id],
-                        )
-                      }
-                    >
-                      <span aria-hidden="true">{openGroups.includes(section.id) ? '▾' : '▸'}</span>
-                      {section.label}
-                      <span className="text-xs opacity-70">{section.tasks.length}件</span>
-                    </button>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-            <tbody
-              id={`group-${section.id}`}
-              hidden={section.id !== 'available' && !openGroups.includes(section.id)}
-              className="divide-y divide-slate-800"
-            >
-              {(section.id === 'available' || openGroups.includes(section.id)) &&
-                section.tasks.map(renderTask)}
-            </tbody>
-          </Fragment>
-        ))}
+        {sections.map((section) => {
+          const expanded =
+            section.id === 'available' || revealMatches || openGroups.includes(section.id);
+          return (
+            <Fragment key={section.id}>
+              <tbody>
+                {section.id !== 'available' && (
+                  <tr
+                    className="ui-task-group"
+                    data-state={
+                      section.id === 'complete'
+                        ? 'complete'
+                        : section.id === 'unknown'
+                          ? 'unknown'
+                          : 'locked'
+                    }
+                  >
+                    <td colSpan={7} className="p-0">
+                      {revealMatches ? (
+                        <div className="flex items-center gap-2 px-3 py-2.5 text-[13px]">
+                          {section.label}
+                          <span className="text-xs opacity-70">{section.tasks.length}件</span>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-[13px] hover:brightness-125"
+                          aria-expanded={expanded}
+                          aria-controls={`group-${section.id}`}
+                          onClick={() =>
+                            setOpenGroups((ids) =>
+                              ids.includes(section.id)
+                                ? ids.filter((id) => id !== section.id)
+                                : [...ids, section.id],
+                            )
+                          }
+                        >
+                          <span aria-hidden="true">
+                            {openGroups.includes(section.id) ? '▾' : '▸'}
+                          </span>
+                          {section.label}
+                          <span className="text-xs opacity-70">{section.tasks.length}件</span>
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+              <tbody
+                id={`group-${section.id}`}
+                hidden={!expanded}
+                className="divide-y divide-slate-800"
+              >
+                {expanded && section.tasks.map(renderTask)}
+              </tbody>
+            </Fragment>
+          );
+        })}
         <tbody>
           {!tasks.length && (
             <tr>
