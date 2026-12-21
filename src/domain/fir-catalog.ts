@@ -133,26 +133,26 @@ export function firQuickQuantities(
   snapshot: GameSnapshot,
 ): string[] {
   const groups = new Map<string, { count: number; rank: number }>();
+  let hasOutstandingDemand = false;
   for (const demand of entry.demands) {
     const count = Math.max(
       0,
       demand.count - (profile.objectiveCounts[`${demand.taskId}:${demand.objectiveId}`] ?? 0),
     );
     if (!count) continue;
+    hasOutstandingDemand = true;
+    if (demand.taskId === collectorId) continue;
     const task = snapshot.tasks.find((task) => task.id === demand.taskId);
     const level = task ? firTaskLoyalty(task, snapshot.tasks) : 0;
-    const label = demand.taskId === collectorId ? 'Collector' : level ? `LL${level}` : 'LL要確認';
-    const rank = label === 'Collector' ? 6 : level || 5;
+    const label = level ? `LL${level}` : 'LL要確認';
+    const rank = level || 5;
     const previous = groups.get(label);
     groups.set(label, { count: (previous?.count ?? 0) + count, rank });
   }
-  if (!groups.size)
-    return [
-      entry.demands.every((d) => d.taskId === collectorId) ? 'Collector（確保済み）' : '確保済み',
-    ];
+  if (!hasOutstandingDemand) return ['確保済み'];
   return [...groups]
     .sort((a, b) => a[1].rank - b[1].rank)
-    .map(([label, value]) => (label === 'Collector' ? label : `${value.count}個（${label}）`));
+    .map(([label, value]) => `${value.count}個（${label}）`);
 }
 export function firQuickRows(
   entries: FirEntry[],
@@ -180,6 +180,7 @@ export function firQuickRows(
           name: snapshot.items[itemId]?.name ?? itemId,
           quantities: firQuickQuantities(entry, profile, snapshot),
           alternatives: entry.items.length > 1,
+          collector: entry.demands.some((demand) => demand.taskId === collectorId),
           rank: entry.loyalty.rank,
         })),
     )

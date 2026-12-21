@@ -129,7 +129,7 @@ test('Lightkeeper and BTR use special conditions rather than implying early LL1 
   }
 });
 
-test('compact lookup splits outstanding quantities by LL and labels Collector separately', () => {
+test('compact lookup splits quantities by LL and keeps Collector in the right column', () => {
   const early = task('early', 1);
   early.objectives[0].count = 3;
   const late = task('late', 3);
@@ -142,8 +142,22 @@ test('compact lookup splits outstanding quantities by LL and labels Collector se
   assert.deepEqual(firQuickQuantities(entry, profile, snapshot), ['1個（LL1）', '2個（LL3）']);
   const collectorTask = task(collector);
   const collectorSnapshot = context([collectorTask]);
-  const [collectorEntry] = firCatalog([collectorTask], profile, collectorSnapshot);
-  assert.deepEqual(firQuickQuantities(collectorEntry, profile, collectorSnapshot), ['Collector']);
+  const collectorRows = (tasks, snapshot) =>
+    firQuickRows(firCatalog(tasks, profile, snapshot), 'Alias', profile, snapshot);
+  const [collectorRow] = collectorRows([collectorTask], collectorSnapshot);
+  assert.equal(collectorRow.collector, true);
+  assert.deepEqual(collectorRow.quantities, []);
+  assert.equal(collectorRows(tasks, snapshot)[0].collector, false);
+
+  const mixedTasks = [late, collectorTask];
+  const mixedSnapshot = context(mixedTasks);
+  const [mixedRow] = collectorRows(mixedTasks, mixedSnapshot);
+  assert.equal(mixedRow.collector, true);
+  assert.deepEqual(mixedRow.quantities, ['2個（LL3）']);
+  profile.objectiveCounts[`${collector}:${collector}-goal`] = 2;
+  const [securedCollectorRow] = collectorRows([collectorTask], collectorSnapshot);
+  assert.equal(securedCollectorRow.collector, true);
+  assert.deepEqual(securedCollectorRow.quantities, ['確保済み']);
 });
 
 test('compact alternative rows use each matching item icon ID while sharing the same demand', () => {

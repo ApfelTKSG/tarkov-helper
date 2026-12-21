@@ -72,7 +72,7 @@ export default function FirQuickSearch() {
               <tr>
                 <th>アイテム</th>
                 <th>未確保数とLL</th>
-                <th>代替候補</th>
+                <th>用途・代替候補</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--ui-line)]">
@@ -94,6 +94,7 @@ export default function FirQuickSearch() {
                     ))}
                   </td>
                   <td className="py-2 text-right align-middle text-[var(--ui-muted)]">
+                    {row.collector && <span className="block text-amber-200/80">コレクター</span>}
                     {row.alternatives && (
                       <span title="この必要数は同じ目標の候補アイテムで共通です">
                         他のアイテムも可
