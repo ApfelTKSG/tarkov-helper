@@ -4,9 +4,11 @@ import { useCallback, useMemo, useState } from 'react';
 import {
   ReactFlow,
   Background,
+  ControlButton,
   Controls,
   MarkerType,
   Position,
+  useReactFlow,
   type Node,
   type Edge,
 } from '@xyflow/react';
@@ -31,6 +33,32 @@ import { taskVariantLabel } from '@/src/domain/task-variant';
 import { TaskGraphHoverContext, taskGraphNodeTypes } from './TaskGraphNodes';
 
 const defaultViewport = { x: 24, y: 24, zoom: 0.85 };
+
+function TaskGraphControls({ taskId }: { taskId?: string }) {
+  const { getNodesBounds, getZoom, setCenter } = useReactFlow();
+  return (
+    <Controls showFitView={false} showInteractive={false}>
+      {taskId && (
+        <ControlButton
+          aria-label="表示中のタスクを中央に戻す"
+          title="表示中のタスクを中央に戻す"
+          onClick={() => {
+            const { x, y, width, height } = getNodesBounds([taskId]);
+            if (!width || !height) return;
+            void setCenter(x + width / 2, y + height / 2, {
+              zoom: getZoom(),
+              duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180,
+            });
+          }}
+        >
+          <span aria-hidden="true" className="text-base leading-none">
+            ◎
+          </span>
+        </ControlButton>
+      )}
+    </Controls>
+  );
+}
 
 export default function TaskGraph({
   tasks,
@@ -379,8 +407,6 @@ export default function TaskGraph({
           fitView={!!initialFocusId}
           fitViewOptions={fitViewOptions}
           minZoom={0.08}
-          zoomOnScroll={!embedded}
-          preventScrolling={!embedded}
           nodesDraggable={false}
           nodesConnectable={false}
           edgesFocusable={false}
@@ -397,7 +423,7 @@ export default function TaskGraph({
           onNodeClick={(event, node) => activateNode(node.id, event.shiftKey)}
         >
           <Background color="#334155" />
-          {embedded && <Controls showInteractive={false} />}
+          {embedded && <TaskGraphControls taskId={selectedId ?? initialFocusId} />}
         </ReactFlow>
       </div>
     </TaskGraphHoverContext.Provider>
