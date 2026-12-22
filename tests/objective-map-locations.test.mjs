@@ -49,7 +49,7 @@ test('the exit overlay respects empty snapshot groups and skips exits without va
   assert.deepEqual(mapExitPins(customs, undefined, context), []);
 });
 
-test('exit conditions distinguish same-name faction exits and leave unknown conditions empty', () => {
+test('exit conditions distinguish additional requirements, confirmed open exits and unverified exits', () => {
   const pins = mapExitPins(customs, undefined, snapshot);
   const conditions = (kind, name) =>
     pins.find((pin) => pin.kind === kind && pin.name === name)?.conditions;
@@ -57,10 +57,32 @@ test('exit conditions distinguish same-name faction exits and leave unknown cond
   assert.deepEqual(conditions('pmc', 'Railroad Passage (Flare)'), ['緑のフレア必須']);
   assert.ok(conditions('pmc', 'Old Gas Station')?.includes('不確定脱出'));
   assert.deepEqual(conditions('scav', 'Old Gas Station'), []);
+  assert.deepEqual(conditions('pmc', 'Crossroads'), []);
+  assert.ok(pins.some((pin) => pin.kind === 'pmc' && pin.name === 'Railroad to Reserve'));
+  assert.equal(conditions('pmc', 'Railroad to Reserve'), undefined);
+  assert.deepEqual(conditions('pmc', "Smugglers' Boat"), [
+    '隠し脱出',
+    'コードワード「Voron」のメモを渡す',
+  ]);
   assert.deepEqual(conditions('shared', 'Boiler Room Basement (Co-op)'), [
     'PMCとプレイヤーSCAVが一緒に脱出',
   ]);
   assert.deepEqual(conditions('transit', 'Shoreline'), []);
+});
+
+test('hidden exits and conditional shared exits keep their requirements outside Customs', () => {
+  const woods = '5704e3c2d2720bac5b8b4567';
+  const reserve = '5704e5fad2720bc05b8b4567';
+  assert.ok(
+    mapExitPins(woods, undefined, snapshot)
+      .find((pin) => pin.name === 'Railway Bridge to Tarkov')
+      ?.conditions?.includes('地雷原の地図（Woods）を渡す'),
+  );
+  assert.deepEqual(
+    mapExitPins(reserve, undefined, snapshot).find((pin) => pin.name === 'Sewer Manhole')
+      ?.conditions,
+    ['バックパックを外す'],
+  );
 });
 
 test('Capturing Outposts displays the supplied polygon once per map, rather than a guessed bounding box', () => {

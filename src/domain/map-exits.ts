@@ -15,7 +15,7 @@ export interface MapExitPin {
   top: number;
   onLayer: boolean;
   atEdge: boolean;
-  conditions: readonly string[];
+  conditions?: readonly string[];
 }
 
 const clampToImage = (percent: number) => Math.min(100, Math.max(0, percent));

@@ -1,5 +1,4 @@
 import { exitPinVisible, type ExitFilter, type MapExitPin } from '@/src/domain/map-exits';
-import { uncertainExitCondition } from '@/src/domain/map-exit-conditions';
 import { layoutMapPins, type MapFrame, type MapSize } from '@/src/domain/map-viewport';
 import MapPinPopup from './MapPinPopup';
 
@@ -84,9 +83,20 @@ export default function MapExitOverlay({
           {pins.map((point) => {
             const { label, mark, color } = style[point.kind];
             const note = locationNote(point);
-            const uncertain = point.conditions.includes(uncertainExitCondition);
-            const borderStyle = uncertain ? 'border-dotted' : point.atEdge ? 'border-dashed' : '';
-            const description = [label, point.name, uncertain && uncertainExitCondition, note]
+            const conditional = !!point.conditions?.length;
+            const unverified = point.kind !== 'transit' && point.conditions === undefined;
+            const borderStyle = conditional
+              ? 'border-2 border-dotted'
+              : unverified || (point.kind === 'transit' && point.atEdge)
+                ? 'border-dashed'
+                : 'border-solid';
+            const description = [
+              label,
+              point.name,
+              conditional && point.conditions?.join(' · '),
+              unverified && '条件未確認',
+              note,
+            ]
               .filter(Boolean)
               .join(' · ');
             return (
@@ -118,7 +128,7 @@ export default function MapExitOverlay({
           ariaLabel={`${selected.name}の地点情報`}
           details={{
             summary: selected.kind === 'transit' ? `${selected.name}へ` : selected.name,
-            instruction: selected.conditions.join(' · ') || undefined,
+            instruction: selected.conditions?.join(' · ') || undefined,
           }}
           onClose={() => onSelect('')}
         />
