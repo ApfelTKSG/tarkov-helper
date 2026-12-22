@@ -9,6 +9,7 @@ import { mapExitConditions } from '../src/domain/map-exit-conditions.ts';
 const customs = '56f40101d2720b2a4d8b45d6';
 const shoreline = '5704e554d2720bac5b8b456e';
 const woods = '5704e3c2d2720bac5b8b4567';
+const reserve = '5704e5fad2720bc05b8b4567';
 const manifest = JSON.parse(
   readFileSync(new URL('../public/game-data/manifest.json', import.meta.url)),
 );
@@ -17,7 +18,7 @@ const snapshot = JSON.parse(
 );
 const task = (name) => snapshot.tasks.find((entry) => entry.englishName === name);
 
-test('Customs exit overlay reads the catalog and treats shared extracts as one point in either filter', () => {
+test('Customs exit overlay shows cooperative extracts in either faction filter', () => {
   const pins = mapExitPins(customs, undefined, snapshot);
   assert.ok(pins.some((pin) => pin.kind === 'pmc' && pin.name === 'Crossroads'));
   assert.ok(pins.some((pin) => pin.kind === 'scav' && pin.name === 'Crossroads'));
@@ -25,11 +26,11 @@ test('Customs exit overlay reads the catalog and treats shared extracts as one p
   const flareExit = pins.find((pin) => pin.name === 'Railroad Passage (Flare)');
   assert.equal(flareExit?.top, 0);
   assert.equal(flareExit?.atEdge, true);
-  const shared = pins.find((pin) => pin.kind === 'shared');
-  assert.ok(shared);
-  assert.ok(exitPinVisible(shared, new Set(['pmc'])));
-  assert.ok(exitPinVisible(shared, new Set(['scav'])));
-  assert.equal(exitPinVisible(shared, new Set(['transit'])), false);
+  const coop = pins.find((pin) => pin.kind === 'coop');
+  assert.ok(coop);
+  assert.ok(exitPinVisible(coop, new Set(['pmc'])));
+  assert.ok(exitPinVisible(coop, new Set(['scav'])));
+  assert.equal(exitPinVisible(coop, new Set(['transit'])), false);
   assert.ok(pins.every(({ left, top }) => left >= 0 && left <= 100 && top >= 0 && top <= 100));
 });
 
@@ -77,26 +78,55 @@ test('exit conditions distinguish additional requirements, confirmed open exits 
   assert.equal(mapExitConditions(customs, 'Unregistered exit', 'pmc'), undefined);
   assert.deepEqual(conditions('pmc', "Smugglers' Boat"), [
     '隠し脱出',
-    'コードワード「Voron」のメモを渡す',
+    'レイド内で見つけたコードワード「Voron」のメモを渡す',
   ]);
-  assert.deepEqual(conditions('shared', 'Boiler Room Basement (Co-op)'), [
+  assert.deepEqual(conditions('coop', 'Boiler Room Basement (Co-op)'), [
     'PMCとプレイヤーSCAVが一緒に脱出',
   ]);
   assert.deepEqual(conditions('transit', 'Shoreline'), []);
 });
 
 test('hidden exits and conditional shared exits keep their requirements outside Customs', () => {
-  const reserve = '5704e5fad2720bc05b8b4567';
   assert.ok(
     mapExitPins(woods, undefined, snapshot)
       .find((pin) => pin.name === 'Railway Bridge to Tarkov')
-      ?.conditions?.includes('地雷原の地図（Woods）を渡す'),
+      ?.conditions?.includes('レイド内で見つけた地雷原の地図（Woods）を渡す'),
   );
   assert.deepEqual(
     mapExitPins(reserve, undefined, snapshot).find((pin) => pin.name === 'Sewer Manhole')
       ?.conditions,
     ['バックパックを外す'],
   );
+});
+
+test('Reserve distinguishes independent use by either faction from cooperation', () => {
+  const pins = mapExitPins(reserve, undefined, snapshot);
+  for (const name of ['Sewer Manhole', 'Armored Train', 'Bunker Hermetic Door']) {
+    const pin = pins.find((point) => point.name === name);
+    assert.equal(pin?.kind, 'shared');
+    assert.ok(exitPinVisible(pin, new Set(['pmc'])));
+    assert.ok(exitPinVisible(pin, new Set(['scav'])));
+  }
+  assert.equal(pins.find((pin) => pin.name === 'Scav Lands (Co-Op)')?.kind, 'coop');
+});
+
+test('RR and vehicle exits use shared wording with an optional vehicle fare', () => {
+  const climbersTrail = mapExitPins(shoreline, undefined, snapshot).find(
+    (pin) => pin.name === "Climber's Trail",
+  );
+  const cliffDescent = mapExitPins(reserve, undefined, snapshot).find(
+    (pin) => pin.name === 'Cliff Descent',
+  );
+  assert.ok(climbersTrail?.conditions?.length);
+  assert.deepEqual(climbersTrail.conditions, cliffDescent?.conditions);
+  assert.deepEqual(mapExitConditions(customs, 'Dorms V-Ex', 'pmc'), [
+    '不確定脱出',
+    '車両が停車中に運賃を支払う（基準 20,000 ₽）',
+  ]);
+  assert.deepEqual(mapExitConditions(woods, 'Bridge V-Ex', 'pmc'), [
+    '不確定脱出',
+    '車両が停車中に運賃を支払う',
+  ]);
 });
 
 test('verified Woods exits distinguish the SCAV roadblock from the conditional PMC gate', () => {
@@ -110,7 +140,8 @@ test('verified Woods exits distinguish the SCAV roadblock from the conditional P
 
 test('the extract overlay omits retired exits and keeps the current name for Entrance to Catacombs', () => {
   const excluded = [
-    [shoreline, ['Rock Passage', 'Ruined House Fence']],
+    ['55f2d3fd4bdc2d5f408b4567', ['Gate 2']],
+    [shoreline, ['Cliff Descent', 'Rock Passage', 'Ruined House Fence']],
     ['5714dbc024597771384a510d', ['Hole in the Fence']],
     ['5714dc692459777137212e12', ['Basement Entrance', 'Scav Checkpoint']],
   ];

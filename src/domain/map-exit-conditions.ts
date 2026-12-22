@@ -1,12 +1,25 @@
-const uncertainExitCondition = '不確定脱出';
+const uncertainExit = (...conditions: string[]) => ['不確定脱出', ...conditions];
 const noExtraConditions: readonly string[] = [];
-const cliffGear = ['Red Rebel・パラコードが必要', 'ボディアーマーを外す'];
+const redRebelExit = ['RR脱出（Red Rebel・パラコードが必要）', 'ボディアーマーを外す'];
 const factoryKey = ['非常口の扉を開錠（Factory emergency exit key）'];
-const hiddenExit = (item: string) => ['隠し脱出', `${item}を渡す`];
+const hiddenExit = (item: string) => ['隠し脱出', `レイド内で見つけた${item}を渡す`];
 const hiddenVoron = hiddenExit('コードワード「Voron」のメモ');
 const train = ['停車中に乗車し、発車まで待つ'];
 const noBackpack = ['バックパックを外す'];
-const greenSmoke = [uncertainExitCondition, '現地で緑の煙が出ているとき'];
+const greenSmokeExit = (...additionalConditions: string[]) =>
+  uncertainExit('現地で緑の煙が出ているとき', ...additionalConditions);
+const flareExit = (color?: '緑') => [color ? `${color}のフレア必須` : 'フレア必須'];
+const cooperativeExit = ['PMCとプレイヤーSCAVが一緒に脱出'];
+
+function vehicleExit(randomAvailability: boolean, baseFare?: number): readonly string[] {
+  const fare = baseFare === undefined ? '' : `（基準 ${baseFare.toLocaleString('ja-JP')} ₽）`;
+  const payment = `車両が停車中に運賃を支払う${fare}`;
+  return randomAvailability ? uncertainExit(payment) : [payment];
+}
+
+export function isCooperativeExit(name: string) {
+  return /\(co-op\)$/i.test(name);
+}
 
 // Requirements that are not represented by the location feed. Keys include the faction
 // because identical names can have different requirements on the same map.
@@ -46,9 +59,9 @@ const localConditions: Record<string, Record<string, readonly string[]>> = {
     'scav:Trailer Park': noExtraConditions,
     'scav:Warehouse 4': noExtraConditions,
     'scav:ZB-1011': noExtraConditions,
-    'pmc:Dorms V-Ex': [uncertainExitCondition, '車両が停車中に運賃を支払う（基準 20,000 ₽）'],
-    'pmc:Railroad Passage (Flare)': ['緑のフレア必須'],
-    'pmc:Old Gas Station': greenSmoke,
+    'pmc:Dorms V-Ex': vehicleExit(true, 20_000),
+    'pmc:Railroad Passage (Flare)': flareExit('緑'),
+    'pmc:Old Gas Station': greenSmokeExit(),
     'pmc:ZB-1013': ['Warehouse 4の電源を入れる', 'ZB-1013 keyで扉を開錠'],
     "pmc:Smugglers' Boat": hiddenVoron,
     "pmc:Smugglers' Bunker (ZB-1012)": hiddenVoron,
@@ -69,9 +82,9 @@ const localConditions: Record<string, Record<string, readonly string[]>> = {
     'scav:Scav House': noExtraConditions,
     'scav:UN Roadblock': noExtraConditions,
     'pmc:Railway Bridge to Tarkov': hiddenExit('地雷原の地図（Woods）'),
-    'pmc:RUAF Gate': greenSmoke,
-    'pmc:ZB-014': [...greenSmoke, 'ZB-014 keyで扉を開錠'],
-    'pmc:ZB-016': greenSmoke,
+    'pmc:RUAF Gate': greenSmokeExit(),
+    'pmc:ZB-014': greenSmokeExit('ZB-014 keyで扉を開錠'),
+    'pmc:ZB-016': greenSmokeExit(),
   },
   // https://wikiwiki.jp/eft/LIGHTHOUSE
   '5704e4dad2720bb55b8b4567': {
@@ -84,7 +97,7 @@ const localConditions: Record<string, Record<string, readonly string[]>> = {
     'scav:Scav Hideout at the Grotto': noExtraConditions,
     'scav:Southern Road Landslide': noExtraConditions,
     'pmc:Passage by the Lake': hiddenExit('地雷原の地図（Lighthouse）'),
-    'pmc:Mountain Pass': cliffGear,
+    'pmc:Mountain Pass': redRebelExit,
     'shared:Armored Train': train,
   },
   // https://wikiwiki.jp/eft/SHORELINE
@@ -100,8 +113,8 @@ const localConditions: Record<string, Record<string, readonly string[]>> = {
     'scav:Ruined Road': noExtraConditions,
     'scav:Svetliy Dead End': noExtraConditions,
     'pmc:Mountain Bunker': hiddenExit('コードワード「Heartbeat」のメモ'),
-    "pmc:Climber's Trail": cliffGear,
-    'pmc:Pier Boat': greenSmoke,
+    "pmc:Climber's Trail": redRebelExit,
+    'pmc:Pier Boat': greenSmokeExit(),
   },
   // https://wikiwiki.jp/eft/RESERVE and https://wikiwiki.jp/eft/:共通の脱出地点
   '5704e5fad2720bc05b8b4567': {
@@ -110,7 +123,7 @@ const localConditions: Record<string, Record<string, readonly string[]>> = {
     'scav:Heating Pipe': noExtraConditions,
     'scav:Hole in the Wall by the Mountains': noExtraConditions,
     'pmc:Exit to Woods': hiddenExit('地雷原の地図（Reserve）'),
-    'pmc:Cliff Descent': cliffGear,
+    'pmc:Cliff Descent': redRebelExit,
     'shared:Sewer Manhole': noBackpack,
     'pmc:D-2': ['地下の電源を入れる', '脱出地点の扉を操作'],
     'shared:Bunker Hermetic Door': ['地上のスイッチを入れ、警報が鳴っている間に脱出'],
@@ -123,7 +136,7 @@ const localConditions: Record<string, Record<string, readonly string[]>> = {
     'scav:Emercom Checkpoint': noExtraConditions,
     'scav:Railway Exfil': noExtraConditions,
     'pmc:Saferoom Exfil': ['電源を入れる', 'Object 11SR keycardで開錠し、脱出地点の扉を閉める'],
-    'pmc:Path to River (Flare)': ['緑のフレア必須'],
+    'pmc:Path to River (Flare)': flareExit('緑'),
   },
   // https://wikiwiki.jp/eft/STREETS%20OF%20TARKOV
   '5714dc692459777137212e12': {
@@ -140,12 +153,12 @@ const localConditions: Record<string, Record<string, readonly string[]>> = {
     'scav:Sewer Manhole': noExtraConditions,
     'scav:Ventilation Shaft': noExtraConditions,
     "pmc:Smugglers' Basement": hiddenExit('コードワード「Onyx」のメモ'),
-    'pmc:Courtyard': greenSmoke,
+    'pmc:Courtyard': greenSmokeExit(),
   },
   // https://wikiwiki.jp/eft/THE%20LAB
   '5b0fc42d86f7744a585f9105': {
-    'pmc:Hangar Gate': [uncertainExitCondition, '2階B24の操作盤でゲートを開ける'],
-    'pmc:Parking Gate': [uncertainExitCondition, '2階Y21の操作盤でゲートを開ける'],
+    'pmc:Hangar Gate': uncertainExit('2階B24の操作盤でゲートを開ける'),
+    'pmc:Parking Gate': uncertainExit('2階Y21の操作盤でゲートを開ける'),
     'pmc:Sewage Conduit': ['地下B1の操作盤で排水し、排水完了を待つ'],
     'pmc:Ventilation Shaft': noBackpack,
     'shared:Cargo Elevator': ['地下G1の電源パネルを操作'],
@@ -183,10 +196,9 @@ export function mapExitConditions(
 ): readonly string[] | undefined {
   const local = localConditions[mapId]?.[`${faction}:${name}`];
   if (local) return local;
-  if (/\(flare\)$/i.test(name)) return ['フレア必須'];
-  if (/\(co-op\)$/i.test(name)) return ['PMCとプレイヤーSCAVが一緒に脱出'];
+  if (/\(flare\)$/i.test(name)) return flareExit();
+  if (isCooperativeExit(name)) return cooperativeExit;
   if (faction === 'pmc' && /\bV-Ex$/i.test(name)) {
-    const fee = '車両が停車中に運賃を支払う';
-    return randomVehicleMaps.has(mapId) ? [uncertainExitCondition, fee] : [fee];
+    return vehicleExit(randomVehicleMaps.has(mapId));
   }
 }

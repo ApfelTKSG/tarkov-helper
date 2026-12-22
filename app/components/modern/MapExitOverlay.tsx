@@ -11,7 +11,17 @@ const filters = [
 const style = {
   pmc: { label: 'PMC脱出', mark: 'P', color: 'border-emerald-400/70 text-emerald-200' },
   scav: { label: 'SCAV脱出', mark: 'S', color: 'border-amber-400/70 text-amber-200' },
-  shared: { label: 'PMC・SCAV共用脱出', mark: '共', color: 'border-violet-400/70 text-violet-200' },
+  shared: {
+    label: 'PMC・SCAVそれぞれ利用可',
+    mark: (
+      <span className="flex gap-px text-[10px]">
+        <span className="text-emerald-200">P</span>
+        <span className="text-amber-200">S</span>
+      </span>
+    ),
+    color: 'border-slate-400/70',
+  },
+  coop: { label: 'PMC・SCAV協力脱出', mark: '共', color: 'border-violet-400/70 text-violet-200' },
   transit: { label: 'トランジット', mark: '⇢', color: 'border-sky-400/70 text-sky-200' },
 };
 
