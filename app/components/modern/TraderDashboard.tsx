@@ -313,13 +313,13 @@ export default function TraderDashboard({
           key={detailTask.id}
           task={detailTask}
           sidePanel
-          onAccepted={() => {
+          onAccepted={(acceptedTask) => {
             onClearLinked();
             setFilter('available');
             setDetailId('');
-            notify(`${detailTask.name} を受注済みにしました`);
+            notify(`${acceptedTask.name} を受注済みにしました`);
             requestAnimationFrame(() =>
-              document.getElementById(`task-name-${detailTask.id}`)?.focus(),
+              document.getElementById(`task-name-${acceptedTask.id}`)?.focus(),
             );
           }}
           onClose={() => {

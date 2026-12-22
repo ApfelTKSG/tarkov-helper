@@ -132,6 +132,12 @@ export function descendantIds(tasks: GameTask[], taskId: string): Set<string> {
   }
   return ids;
 }
+
+/** Follow the selected task's own prerequisite and successor routes, across any traders. */
+export function relatedTaskIds(tasks: GameTask[], taskId: string): Set<string> {
+  if (!tasks.some((task) => task.id === taskId)) return new Set();
+  return new Set([...ancestorIds(tasks, taskId), ...descendantIds(tasks, taskId)]);
+}
 export function objectiveRemaining(task: GameTask, objectiveId: string, profile: Profile): number {
   if (profile.tasks[task.id] === 'complete' || profile.tasks[task.id] === 'failed') return 0;
   const obj = task.objectives.find((o) => o.id === objectiveId);

@@ -37,17 +37,25 @@ export default function TaskGraph({
   onSelect,
   revealMatches = false,
   selectedId,
+  initialFocusId,
+  interaction = 'complete',
   layout = 'split',
 }: {
   tasks: GameTask[];
   onSelect: (task: GameTask) => void;
   revealMatches?: boolean;
   selectedId?: string;
+  initialFocusId?: string;
+  interaction?: 'complete' | 'select';
   layout?: TaskGraphLayout;
 }) {
   const { profile, availability, snapshot, edit, storageError, ready } = useGame();
   const [hovered, setHovered] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const fitViewOptions = useMemo(
+    () => ({ nodes: initialFocusId ? [{ id: initialFocusId }] : undefined, maxZoom: 0.85 }),
+    [initialFocusId],
+  );
   const folders = useMemo(
     () => (layout !== 'loyalty' ? [] : taskFolders(snapshot?.tasks ?? tasks)),
     [layout, snapshot?.tasks, tasks],
@@ -129,6 +137,7 @@ export default function TaskGraph({
         sourcePosition: Position.Right,
         targetPosition: Position.Left,
         data: {
+          selected: interaction === 'select' && task.id === selectedId,
           collector: task.id === COLLECTOR_ID,
           favorite: state !== 'complete' && profile.favorites.includes(task.id),
           opacity: presentation.opacity,
@@ -277,6 +286,7 @@ export default function TaskGraph({
     columnForTask,
     lineRows,
     placements,
+    interaction,
   ]);
   const edges = useMemo(() => {
     const ids = new Set(tasks.map((task) => task.id));
@@ -325,7 +335,7 @@ export default function TaskGraph({
     }
     const task = tasks.find((task) => task.id === id);
     if (!task) return;
-    if (details) {
+    if (details || interaction === 'select') {
       setHovered(null);
       onSelect(task);
     } else if (
@@ -362,7 +372,10 @@ export default function TaskGraph({
           nodes={nodes}
           edges={edges}
           nodeTypes={taskGraphNodeTypes}
+          colorMode="dark"
           defaultViewport={defaultViewport}
+          fitView={!!initialFocusId}
+          fitViewOptions={fitViewOptions}
           minZoom={0.08}
           nodesDraggable={false}
           nodesConnectable={false}

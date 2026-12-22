@@ -4,6 +4,7 @@ import {
   connectedTaskIds,
   interactingTaskIds,
   matchesTask,
+  relatedTaskIds,
   taskDepths,
   traderTaskLines,
 } from '../src/domain/task-view.ts';
@@ -155,4 +156,40 @@ test('graph search terminates on cycles and cannot connect tasks through missing
   assert.deepEqual([...connectedTaskIds(tasks, ['a'])].sort(), ['a', 'b']);
   assert.deepEqual([...connectedTaskIds(tasks, ['c'])], ['c']);
   assert.equal(connectedTaskIds(tasks, ['missing']).size, 0);
+});
+
+test('task details show single-trader prerequisites and successors without unrelated sibling routes', () => {
+  const tasks = [
+    task('root', 'one'),
+    task('selected', 'one', ['root']),
+    task('end', 'one', ['selected']),
+    task('sibling', 'one', ['root']),
+    task('unrelated', 'one'),
+  ];
+  assert.deepEqual([...relatedTaskIds(tasks, 'selected')].sort(), ['end', 'root', 'selected']);
+  assert.deepEqual([...relatedTaskIds(tasks, 'unrelated')], ['unrelated']);
+  assert.equal(relatedTaskIds(tasks, 'missing').size, 0);
+});
+
+test('detail relationships cross traders, include all upstream merge routes and terminate on cycles', () => {
+  const tasks = [
+    task('first', 'one'),
+    task('second', 'two'),
+    task('selected', 'three', ['first', 'second']),
+    task('end', 'one', ['selected']),
+    task('unrelated', 'two'),
+  ];
+  assert.deepEqual([...relatedTaskIds(tasks, 'selected')].sort(), [
+    'end',
+    'first',
+    'second',
+    'selected',
+  ]);
+  tasks[0].taskRequirements.push({ task: 'end', status: ['failed'] });
+  assert.deepEqual([...relatedTaskIds(tasks, 'selected')].sort(), [
+    'end',
+    'first',
+    'second',
+    'selected',
+  ]);
 });
