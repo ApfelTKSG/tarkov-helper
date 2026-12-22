@@ -140,11 +140,6 @@ function TaskDialogContent({ task, navigation, onAccepted, onClose }: TaskDialog
             aria-label="タスクのつながり"
             className={`min-h-0 min-w-0 flex-1 flex-col gap-3 ${mobileView === 'details' ? 'hidden lg:flex' : 'flex'}`}
           >
-            <p className="shrink-0 text-xs text-[var(--ui-muted)]">
-              {graphTasks.length === 1
-                ? 'このタスクに登録された前提・後続タスクはありません。'
-                : '左が前提、右が後続です。ドラッグで移動・ホイールで拡大縮小。ノードを選ぶと詳細が切り替わります。'}
-            </p>
             <TaskGraph
               tasks={graphTasks}
               layout="depth"
