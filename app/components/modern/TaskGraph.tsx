@@ -37,7 +37,7 @@ const defaultViewport = { x: 24, y: 24, zoom: 0.85 };
 function TaskGraphControls({ taskId }: { taskId?: string }) {
   const { getNodesBounds, getZoom, setCenter } = useReactFlow();
   return (
-    <Controls showFitView={false} showInteractive={false}>
+    <Controls showZoom={false} showFitView={false} showInteractive={false}>
       {taskId && (
         <ControlButton
           aria-label="表示中のタスクを中央に戻す"
