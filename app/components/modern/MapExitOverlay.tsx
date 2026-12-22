@@ -11,16 +11,6 @@ const filters = [
 const style = {
   pmc: { label: 'PMC脱出', mark: 'P', color: 'border-emerald-400/70 text-emerald-200' },
   scav: { label: 'SCAV脱出', mark: 'S', color: 'border-amber-400/70 text-amber-200' },
-  shared: {
-    label: 'PMC・SCAVそれぞれ利用可',
-    mark: (
-      <span className="flex gap-px text-[10px]">
-        <span className="text-emerald-200">P</span>
-        <span className="text-amber-200">S</span>
-      </span>
-    ),
-    color: 'border-slate-400/70',
-  },
   coop: { label: 'PMC・SCAV協力脱出', mark: '共', color: 'border-violet-400/70 text-violet-200' },
   transit: { label: 'トランジット', mark: '⇢', color: 'border-sky-400/70 text-sky-200' },
 };
@@ -79,8 +69,13 @@ export default function MapExitOverlay({
   selectedId: string;
   onSelect: (id: string) => void;
 }) {
-  const groups = layoutMapPins(points, view, size, 24, 'below');
-  const selected = points.find((point) => point.id === selectedId);
+  const markers = points.flatMap((point) =>
+    point.kind === 'shared'
+      ? (['pmc', 'scav'] as const).map((kind) => ({ ...point, id: `${point.id}:${kind}`, kind }))
+      : [{ ...point, kind: point.kind }],
+  );
+  const groups = layoutMapPins(markers, view, size, 24, 'below');
+  const selected = markers.find((point) => point.id === selectedId);
   const selectedGroup = selected && groups.find((group) => group.pins.includes(selected));
   return (
     <>
