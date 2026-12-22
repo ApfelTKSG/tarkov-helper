@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef } from 'react';
 import type { GameTask } from '@/src/domain/game';
 import { useGame } from '@/app/context/GameContext';
 import { relatedTaskIds } from '@/src/domain/task-view';
@@ -25,7 +25,7 @@ function TaskDialogContent({ task, navigation, onAccepted, onClose }: TaskDialog
   const detailId = navigation.view?.detailId ?? task.id;
   const graphRootId = navigation.view?.graphRootId ?? task.id;
   const graphOpen = !!navigation.view?.graphRootId;
-  const [mobileView, setMobileView] = useState<'details' | 'graph'>('graph');
+  const graphRegionId = useId();
   const currentTask = snapshot?.tasks.find((entry) => entry.id === detailId) ?? task;
   const scopedTasks = useMemo(
     () => snapshot?.tasks.filter((entry) => matchesPrestige(entry, profile.prestige)) ?? [],
@@ -36,9 +36,10 @@ function TaskDialogContent({ task, navigation, onAccepted, onClose }: TaskDialog
     [scopedTasks, detailId],
   );
   const graphTasks = useMemo(() => {
+    if (!graphOpen) return [];
     const ids = relatedTaskIds(scopedTasks, graphRootId);
     return scopedTasks.filter((entry) => ids.has(entry.id));
-  }, [scopedTasks, graphRootId]);
+  }, [scopedTasks, graphOpen, graphRootId]);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current!;
@@ -48,12 +49,8 @@ function TaskDialogContent({ task, navigation, onAccepted, onClose }: TaskDialog
   return (
     <dialog
       ref={dialog}
-      aria-label={`${currentTask.name} 詳細${graphOpen ? 'とタスクのつながり' : ''}`}
-      className={
-        graphOpen
-          ? 'fixed inset-0 m-0 flex h-dvh max-h-none w-screen max-w-none flex-col overflow-hidden border border-[var(--ui-line)] bg-[var(--ui-canvas)] p-3 text-[var(--ui-text)] shadow-2xl backdrop:bg-black/60 sm:p-4'
-          : 'fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(100vw,38rem)] max-w-none overflow-y-auto overscroll-contain border-l border-[var(--ui-line)] bg-[var(--ui-canvas)] px-4 pb-4 text-[var(--ui-text)] shadow-2xl backdrop:bg-black/60 sm:px-6'
-      }
+      aria-label={`${currentTask.name} 詳細`}
+      className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(100vw,38rem)] max-w-none overflow-y-auto overscroll-contain border-l border-[var(--ui-line)] bg-[var(--ui-canvas)] px-4 pb-4 text-[var(--ui-text)] shadow-2xl backdrop:bg-black/60 sm:px-6"
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -73,87 +70,59 @@ function TaskDialogContent({ task, navigation, onAccepted, onClose }: TaskDialog
     >
       <div className="sticky top-0 z-10 mb-3 flex shrink-0 items-center justify-between gap-3 border-b border-[var(--ui-line)] bg-[var(--ui-canvas)] py-3">
         <h2 className="shrink-0 font-semibold">タスク詳細</h2>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <button
-            type="button"
-            aria-expanded={graphOpen}
-            disabled={!graphOpen && !hasConnections}
-            title={!graphOpen && !hasConnections ? '前提・後続タスクはありません' : undefined}
-            className="ui-control text-sm disabled:cursor-not-allowed disabled:opacity-40"
-            onClick={() => {
-              if (!graphOpen) {
-                setMobileView('graph');
-                navigation.openGraph(currentTask.id);
-              } else {
-                navigation.closeGraph();
-              }
-            }}
-          >
-            {graphOpen ? 'グラフを閉じる' : 'タスクのつながりを見る'}
-          </button>
-          <button
-            autoFocus
-            className="rounded border border-slate-600 bg-slate-800 px-3 py-2"
-            onClick={onClose}
-          >
-            閉じる（Esc）
-          </button>
-        </div>
-      </div>
-      {graphOpen && (
-        <div
-          role="group"
-          aria-label="詳細とグラフの表示切り替え"
-          className="mb-3 flex shrink-0 gap-2 lg:hidden"
+        <button
+          type="button"
+          autoFocus
+          className="rounded border border-slate-600 bg-slate-800 px-3 py-2"
+          onClick={onClose}
         >
-          {(['details', 'graph'] as const).map((view) => (
+          閉じる（Esc）
+        </button>
+      </div>
+      <section aria-label="タスク詳細の内容">
+        <TaskPanel
+          key={currentTask.id}
+          task={currentTask}
+          onAccepted={graphOpen ? undefined : () => onAccepted?.(currentTask)}
+          assumeUnknownAvailable
+        />
+      </section>
+      {(graphOpen || hasConnections) && (
+        <section className="ui-card mt-3 overflow-hidden">
+          <h3>
             <button
-              key={view}
               type="button"
-              aria-pressed={mobileView === view}
-              className="ui-control flex-1 aria-pressed:border-sky-400 aria-pressed:text-sky-300"
-              onClick={() => setMobileView(view)}
-            >
-              {view === 'details' ? '詳細' : 'つながり'}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className={graphOpen ? 'flex min-h-0 flex-1 gap-4' : ''}>
-        <section
-          aria-label="タスク詳細の内容"
-          className={
-            graphOpen
-              ? `min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain lg:w-80 lg:flex-none xl:w-96 ${mobileView === 'graph' ? 'hidden lg:block' : ''}`
-              : ''
-          }
-        >
-          <TaskPanel
-            key={currentTask.id}
-            task={currentTask}
-            onAccepted={graphOpen ? undefined : () => onAccepted?.(currentTask)}
-            assumeUnknownAvailable
-          />
-        </section>
-        {graphOpen && (
-          <section
-            aria-label="タスクのつながり"
-            className={`min-h-0 min-w-0 flex-1 flex-col gap-3 ${mobileView === 'details' ? 'hidden lg:flex' : 'flex'}`}
-          >
-            <TaskGraph
-              tasks={graphTasks}
-              layout="depth"
-              interaction="select"
-              initialFocusId={graphRootId}
-              selectedId={currentTask.id}
-              onSelect={(selected) => {
-                navigation.selectTask(selected.id);
-                setMobileView('details');
+              aria-controls={graphRegionId}
+              aria-expanded={graphOpen}
+              className="flex min-h-11 w-full items-center gap-2 px-4 py-2 text-left text-sm font-medium hover:bg-[var(--ui-raised)] focus-visible:outline-offset-[-3px]"
+              onClick={() => {
+                if (graphOpen) navigation.closeGraph();
+                else navigation.openGraph(currentTask.id);
               }}
-            />
-          </section>
-        )}
-      </div>
+            >
+              <span aria-hidden="true" className="text-[var(--ui-accent)]">
+                {graphOpen ? '▾' : '▸'}
+              </span>
+              タスクのつながり
+            </button>
+          </h3>
+          <div id={graphRegionId} hidden={!graphOpen}>
+            {graphOpen && (
+              <div className="flex h-[clamp(22rem,55dvh,27rem)] min-w-0 flex-col border-t border-[var(--ui-line)] p-2">
+                <TaskGraph
+                  tasks={graphTasks}
+                  layout="depth"
+                  interaction="select"
+                  embedded
+                  initialFocusId={graphRootId}
+                  selectedId={currentTask.id}
+                  onSelect={(selected) => navigation.selectTask(selected.id)}
+                />
+              </div>
+            )}
+          </div>
+        </section>
+      )}
     </dialog>
   );
 }

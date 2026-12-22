@@ -1,7 +1,15 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { ReactFlow, Background, MarkerType, Position, type Node, type Edge } from '@xyflow/react';
+import {
+  ReactFlow,
+  Background,
+  Controls,
+  MarkerType,
+  Position,
+  type Node,
+  type Edge,
+} from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useGame } from '@/app/context/GameContext';
 import type { GameTask } from '@/src/domain/game';
@@ -31,6 +39,7 @@ export default function TaskGraph({
   selectedId,
   initialFocusId,
   interaction = 'complete',
+  embedded = false,
   layout = 'split',
 }: {
   tasks: GameTask[];
@@ -39,6 +48,7 @@ export default function TaskGraph({
   selectedId?: string;
   initialFocusId?: string;
   interaction?: 'complete' | 'select';
+  embedded?: boolean;
   layout?: TaskGraphLayout;
 }) {
   const { profile, availability, snapshot, edit, storageError, ready } = useGame();
@@ -369,6 +379,8 @@ export default function TaskGraph({
           fitView={!!initialFocusId}
           fitViewOptions={fitViewOptions}
           minZoom={0.08}
+          zoomOnScroll={!embedded}
+          preventScrolling={!embedded}
           nodesDraggable={false}
           nodesConnectable={false}
           edgesFocusable={false}
@@ -385,6 +397,7 @@ export default function TaskGraph({
           onNodeClick={(event, node) => activateNode(node.id, event.shiftKey)}
         >
           <Background color="#334155" />
+          {embedded && <Controls showInteractive={false} />}
         </ReactFlow>
       </div>
     </TaskGraphHoverContext.Provider>
