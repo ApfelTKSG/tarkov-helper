@@ -1,3 +1,5 @@
+export const uncertainExitCondition = '不確定脱出';
+
 const cliffGear = ['Red Rebel・パラコードが必要', 'ボディアーマーを外す'];
 const factoryKey = ['非常口の扉を開錠（Factory emergency exit key）'];
 const hiddenVoron = ['隠し脱出', 'コードワード「Voron」のメモを渡す'];
@@ -12,17 +14,17 @@ const localConditions: Record<string, Record<string, readonly string[]>> = {
   },
   // https://wikiwiki.jp/eft/CUSTOMS
   '56f40101d2720b2a4d8b45d6': {
-    'pmc:Dorms V-Ex': ['不確定脱出', '車両が停車中に運賃を支払う（基準 20,000 ₽）'],
+    'pmc:Dorms V-Ex': [uncertainExitCondition, '車両が停車中に運賃を支払う（基準 20,000 ₽）'],
     'pmc:Railroad Passage (Flare)': ['緑のフレア必須'],
-    'pmc:Old Gas Station': ['不確定脱出', '現地で緑の煙が出ているとき'],
+    'pmc:Old Gas Station': [uncertainExitCondition, '現地で緑の煙が出ているとき'],
     'pmc:ZB-1013': ['Warehouse 4の電源を入れる', 'ZB-1013 keyで扉を開錠'],
     "pmc:Smugglers' Boat": hiddenVoron,
     "pmc:Smugglers' Bunker (ZB-1012)": hiddenVoron,
   },
   // https://wikiwiki.jp/eft/WOODS
   '5704e3c2d2720bac5b8b4567': {
-    'pmc:ZB-014': ['不確定脱出・緑の煙が目印', 'ZB-014 keyで扉を開錠'],
-    'pmc:ZB-016': ['不確定脱出', '現地で緑の煙が出ているとき'],
+    'pmc:ZB-014': [uncertainExitCondition, '現地で緑の煙が出ているとき', 'ZB-014 keyで扉を開錠'],
+    'pmc:ZB-016': [uncertainExitCondition, '現地で緑の煙が出ているとき'],
   },
   // https://wikiwiki.jp/eft/LIGHTHOUSE
   '5704e4dad2720bb55b8b4567': {
@@ -51,7 +53,7 @@ const localConditions: Record<string, Record<string, readonly string[]>> = {
   },
   // https://wikiwiki.jp/eft/STREETS%20OF%20TARKOV
   '5714dc692459777137212e12': {
-    'pmc:Courtyard': ['不確定脱出', '現地で緑の煙が出ているとき'],
+    'pmc:Courtyard': [uncertainExitCondition, '現地で緑の煙が出ているとき'],
   },
   // https://wikiwiki.jp/eft/THE%20LAB
   '5b0fc42d86f7744a585f9105': {
@@ -76,7 +78,7 @@ export function mapExitConditions(mapId: string, name: string, faction: string):
   if (/\(co-op\)$/i.test(name)) return ['PMCとプレイヤーSCAVが一緒に脱出'];
   if (faction === 'pmc' && /\bV-Ex$/i.test(name)) {
     const fee = '車両が停車中に運賃を支払う';
-    return randomVehicleMaps.has(mapId) ? ['不確定脱出', fee] : [fee];
+    return randomVehicleMaps.has(mapId) ? [uncertainExitCondition, fee] : [fee];
   }
   return [];
 }

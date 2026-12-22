@@ -1,4 +1,5 @@
 import { exitPinVisible, type ExitFilter, type MapExitPin } from '@/src/domain/map-exits';
+import { uncertainExitCondition } from '@/src/domain/map-exit-conditions';
 import { layoutMapPins, type MapFrame, type MapSize } from '@/src/domain/map-viewport';
 import MapPinPopup from './MapPinPopup';
 
@@ -83,7 +84,11 @@ export default function MapExitOverlay({
           {pins.map((point) => {
             const { label, mark, color } = style[point.kind];
             const note = locationNote(point);
-            const description = `${label} · ${point.name}${note ? ` · ${note}` : ''}`;
+            const uncertain = point.conditions.includes(uncertainExitCondition);
+            const borderStyle = uncertain ? 'border-dotted' : point.atEdge ? 'border-dashed' : '';
+            const description = [label, point.name, uncertain && uncertainExitCondition, note]
+              .filter(Boolean)
+              .join(' · ');
             return (
               <button
                 key={point.id}
@@ -92,7 +97,7 @@ export default function MapExitOverlay({
                 aria-label={description}
                 aria-expanded={selectedId === point.id}
                 title={description}
-                className={`grid size-6 shrink-0 place-items-center rounded-md border bg-neutral-950/90 text-xs font-bold hover:brightness-125 aria-expanded:ring-1 aria-expanded:ring-white ${color} ${point.onLayer ? '' : 'opacity-60'} ${point.atEdge ? 'border-dashed' : ''}`}
+                className={`grid size-6 shrink-0 place-items-center rounded-md border bg-neutral-950/90 text-xs font-bold hover:brightness-125 aria-expanded:ring-1 aria-expanded:ring-white ${color} ${point.onLayer ? '' : 'opacity-60'} ${borderStyle}`}
                 onPointerDown={(event) => event.stopPropagation()}
                 onClick={() => onSelect(selectedId === point.id ? '' : point.id)}
               >
