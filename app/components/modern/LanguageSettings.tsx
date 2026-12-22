@@ -6,7 +6,7 @@ import type { ItemLanguage } from '@/src/domain/display-language';
 export default function LanguageSettings() {
   const { itemLanguage, changeItemLanguage, displayPreferencesError } = useGame();
   return (
-    <section aria-label="表示言語" className="space-y-3 rounded border border-[var(--ui-line)] p-4">
+    <section aria-label="表示言語" className="ui-card space-y-3 p-4">
       <h2 className="font-semibold">表示言語</h2>
       <label className="flex flex-wrap items-center gap-3 text-sm">
         アイテム名の言語

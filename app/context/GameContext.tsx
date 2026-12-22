@@ -12,13 +12,8 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import type { GameManifest, GameMode, GameSnapshot } from '@/src/domain/game';
-import {
-  resolveLegacyCounts,
-  selectMode,
-  type Profile,
-  type ProfileDatabase,
-} from '@/src/domain/profiles';
+import type { GameManifest, GameSnapshot } from '@/src/domain/game';
+import { resolveLegacyCounts, type Profile, type ProfileDatabase } from '@/src/domain/profiles';
 import { parseManifest, verifySnapshot } from '@/src/domain/snapshot';
 import { evaluateAvailability } from '@/src/domain/progression';
 import { effectiveTraderProgress } from '@/src/domain/traders';
@@ -52,8 +47,6 @@ interface GameContextValue {
   changeItemLanguage: (language: ItemLanguage) => void;
   displayPreferencesError: string;
   edit: (update: (profile: Profile) => Profile) => boolean;
-  changeMode: (mode: GameMode) => void;
-  chooseProfile: (id: string) => void;
   refresh: () => void;
   availability: (task: GameSnapshot['tasks'][number]) => ReturnType<typeof evaluateAvailability>;
 }
@@ -95,10 +88,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         const entry = manifest.modes[mode];
         const archivedSeason = mode === 'pvp-season' && seasonId !== entry.seasonId;
         const revision = pinnedRevision ?? (archivedSeason ? dataRevision : entry.revision);
-        if (!revision)
-          throw new Error(
-            'このシーズンのデータがありません。モードから現在のシーズンを選んでください',
-          );
+        if (!revision) throw new Error('保存中のシーズンに対応するデータがありません。');
         const snapshot =
           cache.get(revision) ??
           (await verifySnapshot(
@@ -184,20 +174,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
         displayPreferencesError: display.error,
         edit,
         availability,
-        changeMode: (mode) => {
-          if (data.manifest)
-            updateDatabase((database) =>
-              selectMode(
-                database,
-                mode,
-                mode === 'pvp-season' ? data.manifest!.modes[mode].seasonId : null,
-              ),
-            );
-        },
-        chooseProfile: (selectedId) =>
-          updateDatabase((database) =>
-            Object.hasOwn(database.profiles, selectedId) ? { ...database, selectedId } : database,
-          ),
         refresh: () => setCheck((value) => value + 1),
       }}
     >

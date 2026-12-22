@@ -6,13 +6,10 @@ import { accessGates, accessUnlocked, type AccessGate } from '@/src/domain/acces
 export default function AccessSettings() {
   const { profile, edit, storageError } = useGame();
   return (
-    <section
-      aria-label="コンテンツの解放状況"
-      className="space-y-3 rounded border border-[var(--ui-line)] p-4"
-    >
+    <section aria-label="コンテンツの解放状況" className="ui-card space-y-3 p-4">
       <h2 className="font-semibold">コンテンツの解放状況</h2>
       <p className="text-sm text-[var(--ui-muted)]">
-        APIに解放までの条件が収録されていないため、ゲーム内で解放できたものを記録してください。それぞれ独立した設定です。Lightkeeper・BTRは最初のタスクの受注・完了記録からも自動判定します。
+        ゲーム内で解放済みの項目を選んでください。Lightkeeper・BTRは最初のタスクの受注・完了からも判定します。
       </p>
       {(Object.keys(accessGates) as AccessGate[]).map((gate) => (
         <label key={gate} className="flex min-h-11 cursor-pointer items-start gap-3 text-sm">

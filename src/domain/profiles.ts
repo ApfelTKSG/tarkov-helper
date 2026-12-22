@@ -29,6 +29,7 @@ export interface ProfileDatabase {
   selectedId: string;
   profiles: Record<string, Profile>;
   migratedLegacy: boolean;
+  setupPending?: boolean;
 }
 export interface StorageReader {
   getItem(key: string): string | null;
@@ -109,6 +110,7 @@ export function parseDatabase(text: string): ProfileDatabase {
       value.schemaVersion === 1 &&
       typeof value.selectedId === 'string' &&
       typeof value.migratedLegacy === 'boolean' &&
+      (value.setupPending === undefined || typeof value.setupPending === 'boolean') &&
       record(value.profiles),
     '保存形式が未対応です',
   );
@@ -262,9 +264,11 @@ export function migrateLegacy(storage: StorageReader): {
   const database = createDatabase();
   const profile = database.profiles.regular;
   const warnings: string[] = [];
+  let hasLegacyData = false;
   const read = (key: string): unknown => {
     const text = storage.getItem(key);
-    if (!text) return undefined;
+    if (text === null) return undefined;
+    hasLegacyData = true;
     try {
       return JSON.parse(text);
     } catch {
@@ -296,6 +300,7 @@ export function migrateLegacy(storage: StorageReader): {
   if (Array.isArray(hidden))
     profile.hiddenTasks = hidden.filter((id) => typeof id === 'string' && safeKey(id));
   database.migratedLegacy = true;
+  if (!hasLegacyData) database.setupPending = true;
   return { database, warnings };
 }
 export function selectMode(

@@ -10,45 +10,17 @@ import {
 } from '@/src/domain/profiles';
 import { updateDatabase } from '@/src/client/profile-store';
 import { deriveLoyaltyLevel } from '@/src/domain/progression';
-import type { GameMode } from '@/src/domain/game';
 import { effectiveTraderProgress, visibleTrader } from '@/src/domain/traders';
-import ApiImage from './ApiImage';
 
 const field = 'ui-control';
-const modeNames = { regular: '通常', pve: 'PvE', 'pvp-season': 'PvPシーズン' };
-export default function ProfileControls({
-  hidePlayerLevel = false,
-  expanded = false,
-}: {
-  hidePlayerLevel?: boolean;
-  expanded?: boolean;
-}) {
-  const {
-    profile,
-    database,
-    snapshot,
-    manifest,
-    changeMode,
-    chooseProfile,
-    edit,
-    storageError,
-    notices,
-    refresh,
-    ready,
-  } = useGame();
+export default function ProfileControls() {
+  const { profile, database, snapshot, manifest, edit, storageError, notices, refresh, ready } =
+    useGame();
   const [preview, setPreview] = useState<ProfileDatabase | null>(null);
   const [importError, setImportError] = useState('');
   const [importText, setImportText] = useState('');
   const [resetConfirmation, setResetConfirmation] = useState(false);
   const [beforeReset, setBeforeReset] = useState<Profile | null>(null);
-  const prestigeIcon = snapshot?.prestige.find(
-    (p) => p.prestigeLevel === profile.prestige,
-  )?.imageLink;
-  const maximumPrestige = Math.max(
-    6,
-    profile.prestige ?? 0,
-    ...(snapshot?.prestige.map((p) => p.prestigeLevel) ?? []),
-  );
   const exportBackup = () => {
     const url = URL.createObjectURL(
       new Blob([JSON.stringify(database, null, 2)], { type: 'application/json' }),
@@ -61,121 +33,6 @@ export default function ProfileControls({
   };
   return (
     <section className="space-y-3 rounded-xl border border-slate-700 bg-slate-800 p-4">
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-3 [&>label]:w-36 [&>label]:gap-1 [&>label]:text-sm [&>label]:leading-5 [&>label>input]:h-10 [&>label>select]:h-10 [&>label>input]:w-full [&>label>select]:w-full [&>label>input]:text-sm [&>label>select]:text-sm [&>label>input]:leading-normal [&>label>select]:leading-normal">
-        <label className="grid gap-1 text-sm">
-          ゲームモード
-          <select
-            className={field}
-            value={profile.mode}
-            disabled={!manifest || !!storageError}
-            onChange={(event) => changeMode(event.target.value as GameMode)}
-          >
-            {Object.entries(modeNames).map(([mode, name]) => (
-              <option key={mode} value={mode}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="grid gap-1 text-sm">
-          保存プロフィール
-          <select
-            className={field}
-            value={profile.id}
-            disabled={!!storageError}
-            onChange={(event) => chooseProfile(event.target.value)}
-          >
-            {Object.values(database.profiles).map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {!hidePlayerLevel && (
-          <label className="grid gap-1 text-sm">
-            PMCレベル
-            <input
-              aria-label="PMCレベル"
-              className={`${field} w-24`}
-              type="number"
-              min="1"
-              step="1"
-              placeholder="未入力"
-              value={profile.level ?? ''}
-              disabled={!!storageError}
-              onChange={(e) => {
-                const level = e.target.value === '' ? undefined : Number(e.target.value);
-                if (level === undefined || (Number.isInteger(level) && level >= 1))
-                  edit((p) => ({ ...p, level }));
-              }}
-            />
-          </label>
-        )}
-        <label className="grid gap-1 text-sm">
-          陣営
-          <select
-            className={field}
-            value={profile.faction ?? ''}
-            disabled={!!storageError}
-            onChange={(e) =>
-              edit((p) => ({
-                ...p,
-                faction: e.target.value === '' ? undefined : (e.target.value as 'USEC' | 'BEAR'),
-              }))
-            }
-          >
-            <option value="">未入力</option>
-            <option>USEC</option>
-            <option>BEAR</option>
-          </select>
-        </label>
-        <div className="grid w-36 gap-1 text-sm leading-5">
-          <span id="prestige-label">プレステージ</span>
-          <div
-            role="group"
-            aria-labelledby="prestige-label"
-            className="flex h-10 items-center justify-between rounded border border-slate-600 bg-slate-900"
-            title="達成済みのプレステージ。初回前は未達成。New Beginningは次の段階を表示します。"
-          >
-            <button
-              type="button"
-              aria-label="プレステージを下げる"
-              disabled={!!storageError || profile.prestige === 0}
-              className="h-full w-8 shrink-0 rounded-l hover:bg-slate-700 disabled:opacity-30"
-              onClick={() => edit((p) => ({ ...p, prestige: Math.max(0, (p.prestige ?? 1) - 1) }))}
-            >
-              ←
-            </button>
-            <span aria-live="polite" className="flex min-w-0 items-center justify-center">
-              {prestigeIcon ? (
-                <ApiImage
-                  src={prestigeIcon}
-                  name={`プレステージ ${profile.prestige}`}
-                  className="h-9 w-12 object-contain"
-                />
-              ) : (
-                <span className="text-xs text-slate-300">
-                  {profile.prestige === undefined
-                    ? '未入力'
-                    : profile.prestige === 0
-                      ? '未達成'
-                      : `段階 ${profile.prestige}`}
-                </span>
-              )}
-            </span>
-            <button
-              type="button"
-              aria-label="プレステージを上げる"
-              disabled={!!storageError || (profile.prestige ?? -1) >= maximumPrestige}
-              className="h-full w-8 shrink-0 rounded-r hover:bg-slate-700 disabled:opacity-30"
-              onClick={() => edit((p) => ({ ...p, prestige: (p.prestige ?? -1) + 1 }))}
-            >
-              →
-            </button>
-          </div>
-        </div>
-      </div>
       {storageError && (
         <p role="alert" className="text-red-300">
           {storageError} バックアップを書き出してから復元してください。
@@ -186,7 +43,7 @@ export default function ProfileControls({
           {notice}
         </p>
       ))}
-      <details open={expanded}>
+      <details open>
         <summary className="cursor-pointer text-slate-300">トレーダー・データ管理</summary>
         <h3 className="mt-4 font-medium">トレーダーの信頼度・LL</h3>
         <p className="my-3 text-sm text-slate-300">

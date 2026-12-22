@@ -21,6 +21,7 @@ export const metadata: Metadata = {
 };
 
 import { GameProvider } from './context/GameContext';
+import InitialSetupGate from './components/modern/InitialSetupGate';
 
 export default function RootLayout({
   children,
@@ -30,7 +31,9 @@ export default function RootLayout({
   return (
     <html lang="ja">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        <GameProvider>{children}</GameProvider>
+        <GameProvider>
+          <InitialSetupGate>{children}</InitialSetupGate>
+        </GameProvider>
       </body>
     </html>
   );

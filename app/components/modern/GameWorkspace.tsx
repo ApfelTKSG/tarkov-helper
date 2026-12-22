@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useGame } from '@/app/context/GameContext';
 import type { GameTask } from '@/src/domain/game';
 import { connectedTaskIds, interactingTaskIds, matchesTask } from '@/src/domain/task-view';
@@ -16,6 +17,7 @@ import MapOverview from './MapOverview';
 import ProfileControls from './ProfileControls';
 import LanguageSettings from './LanguageSettings';
 import AccessSettings from './AccessSettings';
+import CharacterSettings from './CharacterSettings';
 import StoryWorkspace from './StoryWorkspace';
 import { useTaskDialogNavigation } from './useTaskDialogNavigation';
 
@@ -113,6 +115,11 @@ export default function GameWorkspace({
         {!tablePage && section !== 'home' && section !== 'tasks' && (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-bold">{title}</h1>
+            {section === 'settings' && (
+              <Link href="/setup" className="ui-control rounded-lg">
+                初期設定を開く
+              </Link>
+            )}
           </div>
         )}
         {error && (
@@ -124,17 +131,20 @@ export default function GameWorkspace({
           </div>
         )}
         {(!ready || loading) && !error && <p role="status">ゲームデータと進捗を読み込み中…</p>}
+        {section === 'settings' && ready && (
+          <>
+            <AccessSettings />
+            <CharacterSettings />
+            <LanguageSettings />
+            <ProfileControls />
+          </>
+        )}
         {snapshot &&
+          section !== 'settings' &&
           (section === 'home' ? (
             <MapOverview />
           ) : section === 'story' ? (
             <StoryWorkspace />
-          ) : section === 'settings' ? (
-            <>
-              <LanguageSettings />
-              <AccessSettings />
-              <ProfileControls hidePlayerLevel expanded />
-            </>
           ) : section.startsWith('hideout') ? (
             <HideoutView firOnly={section === 'hideout-fir'} />
           ) : section === 'maps' ? (
