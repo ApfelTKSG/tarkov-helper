@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import type { GameSnapshot, GameTask } from '@/src/domain/game';
 import { taskRewardLabels } from '@/src/domain/task-presentation';
-import TaskDetailDrawer from './TaskDetailDrawer';
+import DetailDrawer from './DetailDrawer';
 import TaskCompletionButton from './TaskCompletionButton';
 import TaskFavoriteButton from './TaskFavoriteButton';
 import TaskWikiLinks from './TaskWikiLinks';
@@ -32,7 +32,7 @@ export default function MapTaskDialog({
     ),
   ];
   return (
-    <TaskDetailDrawer taskName={task.name} onClose={onClose}>
+    <DetailDrawer name={task.name} title="タスク詳細" onClose={onClose}>
       <article className="ui-card p-4">
         <header className="mb-3 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -140,6 +140,6 @@ export default function MapTaskDialog({
           })}
         </ol>
       </article>
-    </TaskDetailDrawer>
+    </DetailDrawer>
   );
 }

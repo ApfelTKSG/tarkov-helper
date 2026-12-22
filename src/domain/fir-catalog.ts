@@ -108,11 +108,10 @@ export function matchesFirEntry(entry: FirEntry, query: string, snapshot: GameSn
   );
 }
 
-/** When a search hits an alternative, identify that item without implying its count is separate. */
-export function firEntryTitle(entry: FirEntry, query: string, snapshot: GameSnapshot): string {
+export function matchingFirItems(entry: FirEntry, query: string, snapshot: GameSnapshot): string[] {
   const needle = query.normalize('NFKC').toLocaleLowerCase().trim();
-  if (!needle || entry.items.length < 2) return entry.title;
-  const matched = entry.items.filter((id) => {
+  if (!needle) return [];
+  return entry.items.filter((id) => {
     const item = snapshot.items[id];
     return [id, item?.name, item?.englishName, item?.japaneseName, item?.shortName]
       .filter(Boolean)
@@ -121,6 +120,12 @@ export function firEntryTitle(entry: FirEntry, query: string, snapshot: GameSnap
       .toLocaleLowerCase()
       .includes(needle);
   });
+}
+
+/** When a search hits an alternative, identify that item without implying its count is separate. */
+export function firEntryTitle(entry: FirEntry, query: string, snapshot: GameSnapshot): string {
+  if (entry.items.length < 2) return entry.title;
+  const matched = matchingFirItems(entry, query, snapshot);
   return matched.length
     ? matched.map((id) => snapshot.items[id]?.name ?? id).join(' / ')
     : entry.title;

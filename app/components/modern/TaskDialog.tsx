@@ -7,7 +7,7 @@ import { relatedTaskIds } from '@/src/domain/task-view';
 import { matchesPrestige } from '@/src/domain/prestige';
 import TaskPanel from './TaskPanel';
 import TaskGraph from './TaskGraph';
-import TaskDetailDrawer from './TaskDetailDrawer';
+import DetailDrawer from './DetailDrawer';
 import type { TaskDialogNavigation } from './useTaskDialogNavigation';
 
 interface TaskDialogProps {
@@ -42,7 +42,7 @@ function TaskDialogContent({ task, navigation, onAccepted, onClose }: TaskDialog
     return scopedTasks.filter((entry) => ids.has(entry.id));
   }, [scopedTasks, graphOpen, graphRootId]);
   return (
-    <TaskDetailDrawer taskName={currentTask.name} onClose={onClose}>
+    <DetailDrawer name={currentTask.name} title="タスク詳細" onClose={onClose}>
       <section aria-label="タスク詳細の内容">
         <TaskPanel
           key={currentTask.id}
@@ -87,6 +87,6 @@ function TaskDialogContent({ task, navigation, onAccepted, onClose }: TaskDialog
           </div>
         </section>
       )}
-    </TaskDetailDrawer>
+    </DetailDrawer>
   );
 }

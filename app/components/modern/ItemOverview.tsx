@@ -1,20 +1,20 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { useGame } from '@/app/context/GameContext';
 import type { GameTask } from '@/src/domain/game';
 import { setFirGroupCount } from '@/src/domain/items';
-import ItemCounter from './ItemCounter';
+import ApiImage from './ApiImage';
+import FirItemDetails from './FirItemDetails';
 import Toast from './Toast';
 import { COLLECTOR_ID } from './CollectorBadge';
-import { traderNameToSlug } from '@/app/lib/traderSlug';
 import { firTaskPriority, firItemPriority } from '@/src/domain/fir-priority';
 import {
   firCatalog,
   firLoyaltyGroups,
   matchesFirEntry,
-  firTaskLoyalty,
+  matchingFirItems,
+  type FirEntry,
   firEntryTitle,
 } from '@/src/domain/fir-catalog';
 import { compareLockRank } from '@/src/domain/task-groups';
@@ -29,7 +29,8 @@ export default function ItemOverview({
   remainingOnly?: boolean;
 }) {
   const { snapshot, profile, availability, edit, storageError, ready } = useGame();
-  const [saved, setSaved] = useState<{ key: number; message: string } | null>(null);
+  const [saved, setSaved] = useState<number | null>(null);
+  const [detailKey, setDetailKey] = useState('');
   const closeToast = useCallback(() => setSaved(null), []);
   if (!snapshot) return null;
   // Retain secured objectives for checking and undoing; preserve existing task allocation keys.
@@ -58,10 +59,11 @@ export default function ItemOverview({
         compareLockRank(a.priority.rank, b.priority.rank) ||
         a.title.localeCompare(b.title, 'ja'),
     );
-  const taskLink = (id: string) => {
-    const task = snapshot.tasks.find((task) => task.id === id);
-    const trader = snapshot.traders.find((trader) => trader.id === task?.trader);
-    return trader ? `/traders/${traderNameToSlug(trader.englishName)}#task-${id}` : '/';
+  const detail = entries.find((entry) => entry.key === detailKey);
+  const disabled = !ready || !!storageError;
+  const saveCount = (entry: FirEntry, total: number) => {
+    if (edit((current) => setFirGroupCount(current, entry.demands, total)))
+      setSaved((previous) => (previous ?? 0) + 1);
   };
   return (
     <>
@@ -92,129 +94,98 @@ export default function ItemOverview({
                   {grouped.length}種類
                 </span>
               </h2>
-              <div className="grid items-start gap-x-5 px-3 sm:grid-cols-2 sm:px-4 xl:grid-cols-3 2xl:grid-cols-4">
-                {grouped.map((entry) => (
-                  <article
-                    key={entry.key}
-                    aria-label={`${firEntryTitle(entry, query, snapshot)} 確保状況`}
-                    className={`min-w-0 border-b border-slate-700 py-3 ${entry.value >= entry.maximum ? 'bg-emerald-950/20' : ''}`}
-                  >
-                    <ItemCounter
-                      compact
-                      choicesPopover
-                      items={entry.items}
-                      label={
-                        entry.items.length > 1
-                          ? `${entry.demands[0].taskName} ${entry.demands[0].objectiveId}`
-                          : entry.title
-                      }
-                      value={entry.value}
-                      maximum={entry.maximum}
-                      disabled={!ready || !!storageError}
-                      onChange={(total) => {
-                        if (edit((p) => setFirGroupCount(p, entry.demands, total)))
-                          setSaved({ key: Date.now(), message: '確保数を保存しました' });
-                      }}
-                      heading={
-                        <h3
-                          className="truncate text-sm font-medium"
-                          title={firEntryTitle(entry, query, snapshot)}
-                        >
-                          {entry.priority.favorite && (
-                            <span className="mr-1 text-amber-300" title="★を付けたタスクで必要">
-                              ★
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-2 px-3 pt-2 sm:px-4">
+                {grouped.map((entry) => {
+                  const label = firEntryTitle(entry, query, snapshot);
+                  const alternatives = entry.items.length > 1;
+                  const matches = matchingFirItems(entry, query, snapshot);
+                  const iconIds = [...new Set([...matches, ...entry.items])].slice(0, 3);
+                  const complete = entry.value >= entry.maximum;
+                  const openDetails = () => setDetailKey(entry.key);
+                  return (
+                    <article
+                      key={entry.key}
+                      aria-label={`${label} 確保状況`}
+                      className={`flex min-h-14 min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ui-line)] px-2 py-1.5 ${complete ? 'bg-emerald-950/25' : 'bg-[var(--ui-canvas)]/40'}`}
+                    >
+                      <div className="flex flex-wrap items-center gap-0.5">
+                        {iconIds.map((id) => {
+                          const item = snapshot.items[id];
+                          const name = item?.name ?? id;
+                          return (
+                            <span key={id} title={name}>
+                              <button
+                                type="button"
+                                disabled={!alternatives && disabled}
+                                aria-label={
+                                  alternatives
+                                    ? `${name} 候補の詳細`
+                                    : `${name} ${entry.maximum === 1 ? '確保・取り消し' : '1個追加'}`
+                                }
+                                aria-haspopup={alternatives ? 'dialog' : undefined}
+                                className="grid shrink-0 place-items-center rounded-md p-0.5 enabled:hover:bg-[var(--ui-raised)] disabled:opacity-50"
+                                onClick={() => {
+                                  if (alternatives) openDetails();
+                                  else
+                                    saveCount(
+                                      entry,
+                                      entry.maximum === 1 && complete
+                                        ? 0
+                                        : Math.min(entry.value + 1, entry.maximum),
+                                    );
+                                }}
+                              >
+                                <ApiImage
+                                  src={item?.iconLink}
+                                  name={name}
+                                  className={`object-contain ${alternatives ? 'size-6' : 'size-9'}`}
+                                />
+                              </button>
                             </span>
-                          )}
-                          {firEntryTitle(entry, query, snapshot)}
-                        </h3>
-                      }
-                    />
-                    {entry.items.length > 1 && query.trim() && (
-                      <p className="mt-1 text-xs text-[var(--ui-muted)]">
-                        候補のいずれか合計 {entry.maximum}個
-                      </p>
-                    )}
-                    <p className="mt-2 text-xs text-[var(--ui-muted)]">
-                      用途の目安：{entry.loyalty.uses}
-                    </p>
-                    {entry.demands.some(
-                      (demand) =>
-                        (profile.objectiveCounts[`${demand.taskId}:${demand.objectiveId}`] ?? 0) <
-                          demand.count && priorities.get(demand.taskId)?.rank[0] === 0,
-                    ) && (
-                      <p className="mt-1 text-xs text-[var(--ui-accent)]">
-                        今進められるタスクで必要
-                      </p>
-                    )}
-                    <details className="mt-2 text-xs">
-                      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-slate-400 hover:text-slate-100">
-                        <span>
-                          必要タスク {new Set(entry.demands.map((demand) => demand.taskId)).size}件
-                          ▾
-                        </span>
-                        {entry.demands.some((demand) => demand.taskId === COLLECTOR_ID) && (
-                          <span className="text-[11px] text-amber-200/80">Collector</span>
+                          );
+                        })}
+                        {entry.items.length > iconIds.length && (
+                          <span className="text-xs text-[var(--ui-muted)] tabular-nums">
+                            +{entry.items.length - iconIds.length}
+                          </span>
                         )}
-                      </summary>
-                      <ul className="mt-2 space-y-2">
-                        {entry.demands.map((demand) => (
-                          <li
-                            key={`${demand.taskId}:${demand.objectiveId}`}
-                            className="flex justify-between gap-2"
+                      </div>
+                      <div className="ml-auto flex items-center gap-2">
+                        <div className="flex items-baseline gap-1 text-sm whitespace-nowrap tabular-nums">
+                          <input
+                            aria-label={`${label} 確保数`}
+                            className="ui-item-count w-10 rounded-md border border-[var(--ui-line)] bg-[var(--ui-surface)] py-1 text-center text-base font-semibold disabled:opacity-50"
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            max={entry.maximum}
+                            value={entry.value}
+                            disabled={disabled}
+                            onChange={(event) => {
+                              const total = Number(event.target.value);
+                              if (Number.isInteger(total) && total >= 0 && total <= entry.maximum)
+                                saveCount(entry, total);
+                            }}
+                          />
+                          <span
+                            className={complete ? 'text-emerald-300' : 'text-[var(--ui-muted)]'}
                           >
-                            <button
-                              type="button"
-                              aria-label={`${demand.taskName} お気に入り`}
-                              aria-pressed={profile.favorites.includes(demand.taskId)}
-                              disabled={
-                                !ready ||
-                                !!storageError ||
-                                profile.tasks[demand.taskId] === 'complete'
-                              }
-                              className={`shrink-0 ${profile.favorites.includes(demand.taskId) ? 'text-amber-300' : 'text-slate-500 hover:text-slate-200'} disabled:opacity-40`}
-                              onClick={() => {
-                                if (
-                                  edit((p) => ({
-                                    ...p,
-                                    favorites: p.favorites.includes(demand.taskId)
-                                      ? p.favorites.filter((id) => id !== demand.taskId)
-                                      : [...p.favorites, demand.taskId],
-                                  }))
-                                )
-                                  setSaved({
-                                    key: Date.now(),
-                                    message: 'タスクのお気に入りを保存しました',
-                                  });
-                              }}
-                            >
-                              {profile.favorites.includes(demand.taskId) ? '★' : '☆'}
-                            </button>
-                            <Link
-                              className="ui-link min-w-0 flex-1 truncate hover:underline"
-                              href={taskLink(demand.taskId)}
-                            >
-                              {demand.taskName} ↗{' '}
-                              <span className="text-[var(--ui-muted)]">
-                                {demand.taskId === COLLECTOR_ID
-                                  ? 'Collector'
-                                  : (() => {
-                                      const task = snapshot.tasks.find(
-                                        (task) => task.id === demand.taskId,
-                                      );
-                                      const level = task ? firTaskLoyalty(task, snapshot.tasks) : 0;
-                                      return level ? `LL${level}` : 'LL要確認';
-                                    })()}
-                              </span>
-                            </Link>
-                            <span className="shrink-0 tabular-nums text-slate-400">
-                              ×{demand.count}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  </article>
-                ))}
+                            / {entry.maximum}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          aria-haspopup="dialog"
+                          aria-label={`${label} 詳細を開く`}
+                          className="ui-link rounded-md px-1.5 py-1 text-xs hover:bg-[var(--ui-raised)]"
+                          onClick={openDetails}
+                        >
+                          詳細
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             </section>
           );
@@ -227,7 +198,15 @@ export default function ItemOverview({
           </p>
         )}
       </div>
-      {saved && <Toast key={saved.key} message={saved.message} onClose={closeToast} />}
+      {detail && (
+        <FirItemDetails
+          key={detail.key}
+          entry={detail}
+          onClose={() => setDetailKey('')}
+          onCountChange={(total) => saveCount(detail, total)}
+        />
+      )}
+      {saved !== null && <Toast key={saved} message="確保数を保存しました" onClose={closeToast} />}
     </>
   );
 }
