@@ -59,6 +59,11 @@ export default function WorkspaceHeader({
                   }
                 >
                   {link.label}
+                  {link.section === 'story' && (
+                    <span className="ui-badge ml-1.5 text-[var(--ui-accent)]" title="作成途中">
+                      WiP
+                    </span>
+                  )}
                 </Link>
               ))}
             </nav>
