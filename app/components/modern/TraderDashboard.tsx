@@ -80,10 +80,7 @@ export default function TraderDashboard({
   );
   const byFilter = { all: tasks, available, favorite: favorites, complete: completed };
   const detailTask = snapshot.tasks.find((task) => task.id === detailId);
-  const reputationTasks = available.filter((task) =>
-    evaluate(task).conditions.every((condition) => condition.state !== 'unknown'),
-  );
-  const goal = loyaltyGoal(trader, profile, reputationTasks);
+  const goal = loyaltyGoal(trader, profile, []);
   const pmcGap = goal.playerLevelGap;
   const pmcHint =
     pmcGap === undefined ? 'PMCレベル未入力' : pmcGap > 0 ? `PMC あと${pmcGap}レベル` : '';
@@ -217,34 +214,9 @@ export default function TraderDashboard({
         {(goal.target || nextUnlock) && (
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm tabular-nums">
             {goal.target && (
-              <p className="flex flex-wrap items-baseline gap-x-2">
+              <p className="flex flex-wrap items-baseline gap-x-2" title={pmcHint || undefined}>
                 <span className="text-[var(--ui-muted)]">次のLLまで</span>
-                <button
-                  type="button"
-                  className={goalAction}
-                  disabled={!goal.minimumTasks}
-                  aria-pressed={highlight?.key === 'reputation'}
-                  aria-label={`信頼度の候補を強調（LL ${goal.target.level}まであと${number(goal.reputationGap ?? 0)}）`}
-                  title={[
-                    goal.minimumTasks
-                      ? `候補から${goal.minimumTasks}件で必要な信頼度を確保できます。候補を10秒間強調します。`
-                      : goal.reputationGap === 0
-                        ? '必要な信頼度は達成済みです。'
-                        : '条件が判明している進行可能なタスクだけでは、必要な信頼度に届きません。',
-                    pmcHint,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                  onClick={() =>
-                    showCandidates(
-                      'reputation',
-                      goal.choices.map((task) => task.id),
-                      `強調した候補${goal.choices.length}件から${goal.minimumTasks}件で必要な信頼度を確保`,
-                    )
-                  }
-                >
-                  信頼度
-                </button>
+                <span className="text-[var(--ui-muted)]">信頼度</span>
                 <strong className="font-semibold">{number(goal.reputationGap ?? 0)}</strong>
               </p>
             )}
