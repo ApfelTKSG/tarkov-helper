@@ -9,8 +9,6 @@ import {
   type Profile,
 } from '@/src/domain/profiles';
 import { updateDatabase } from '@/src/client/profile-store';
-import { deriveLoyaltyLevel } from '@/src/domain/progression';
-import { effectiveTraderProgress, visibleTrader } from '@/src/domain/traders';
 
 const field = 'ui-control';
 export default function ProfileControls() {
@@ -44,90 +42,7 @@ export default function ProfileControls() {
         </p>
       ))}
       <details open>
-        <summary className="cursor-pointer text-slate-300">トレーダー・データ管理</summary>
-        <h3 className="mt-4 font-medium">トレーダーの信頼度・LL</h3>
-        <p className="my-3 text-sm text-slate-300">
-          実際のゲームの値を入力してください。LLを「自動」にすると、PMCレベルと信頼度から計算します。JaegerはIntroduction、RefはEasy
-          Money - Part 1の完了で自動解放します。
-          信頼度は0から始まり、タスク完了・失敗で自動反映されます。エディション特典やデイリーの変動は、ゲーム内の現在値に合わせて修正できます。既存の完了済みタスクには遡って加算しません。
-        </p>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {snapshot?.traders
-            .filter((t) => t.levels.length && visibleTrader(t))
-            .map((trader) => {
-              const progress = profile.traders[trader.id] ?? {};
-              const { reputation, unlocked } = effectiveTraderProgress(trader, profile);
-              const calculated = deriveLoyaltyLevel(
-                profile.level,
-                reputation,
-                trader.levels,
-                unlocked,
-              );
-              return (
-                <fieldset key={trader.id} className="rounded border border-slate-600 p-3">
-                  <legend className="px-1">{trader.name}</legend>
-                  <div className="flex flex-wrap gap-2">
-                    <label className="grid gap-1 text-xs">
-                      信頼度
-                      <input
-                        aria-label={`${trader.name} 信頼度`}
-                        className={`${field} w-24`}
-                        type="number"
-                        step="any"
-                        value={reputation}
-                        disabled={!!storageError}
-                        onChange={(e) => {
-                          const reputation =
-                            e.target.value === '' ? undefined : Number(e.target.value);
-                          if (reputation === undefined || Number.isFinite(reputation))
-                            edit((p) => ({
-                              ...p,
-                              traders: {
-                                ...p.traders,
-                                [trader.id]: { ...p.traders[trader.id], reputation },
-                              },
-                            }));
-                        }}
-                      />
-                    </label>
-                    <label className="grid gap-1 text-xs">
-                      LL
-                      <select
-                        aria-label={`${trader.name} LL`}
-                        className={field}
-                        value={progress.level ?? ''}
-                        disabled={!!storageError}
-                        onChange={(e) =>
-                          edit((p) => ({
-                            ...p,
-                            traders: {
-                              ...p.traders,
-                              [trader.id]: {
-                                ...p.traders[trader.id],
-                                level: e.target.value === '' ? undefined : Number(e.target.value),
-                              },
-                            },
-                          }))
-                        }
-                      >
-                        <option value="">
-                          自動 {calculated === undefined ? '(不明)' : `(${calculated})`}
-                        </option>
-                        {[1, 2, 3, 4].map((level) => (
-                          <option key={level} value={level}>
-                            {level}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-                </fieldset>
-              );
-            })}
-        </div>
-        <h3 className="mt-5 border-t border-slate-700 pt-4 font-medium">
-          バックアップ・復元・データ更新
-        </h3>
+        <summary className="cursor-pointer text-slate-300">バックアップ・復元・データ更新</summary>
         <div className="mt-3 flex flex-wrap gap-3">
           <button className={field} onClick={exportBackup}>
             全プロフィールを書き出す
