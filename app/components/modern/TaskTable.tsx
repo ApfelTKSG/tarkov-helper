@@ -23,6 +23,7 @@ import { taskVariantLabel } from '@/src/domain/task-variant';
 import { COLLECTOR_ID } from './CollectorBadge';
 import ApiImage from './ApiImage';
 import TaskFirPopover from './TaskFirPopover';
+import TaskCompletionButton from './TaskCompletionButton';
 
 const number = (value: number) => value.toLocaleString('ja-JP', { maximumFractionDigits: 3 });
 export default function TaskTable({
@@ -145,16 +146,12 @@ export default function TaskTable({
           className={`ui-task-row align-middle ${task.id === COLLECTOR_ID ? 'ring-1 ring-inset ring-amber-400/40' : ''}`}
         >
           <td className="px-2 py-2 text-center">
-            <button
-              type="button"
-              aria-label={`${task.name} ${complete ? '完了を取り消す' : '完了を記録'}`}
-              className={`inline-flex min-h-8 w-full items-center justify-center gap-1 whitespace-nowrap rounded-md border px-2 text-xs font-medium transition-colors disabled:border-[var(--ui-line)] disabled:bg-transparent disabled:text-[var(--ui-muted)] disabled:opacity-50 ${complete ? 'border-[var(--ui-line)] text-[var(--ui-muted)] enabled:hover:bg-[var(--ui-raised)] enabled:hover:text-[var(--ui-text)]' : 'border-emerald-400/35 bg-emerald-400/10 text-emerald-200 enabled:hover:border-emerald-300/60 enabled:hover:bg-emerald-400/20'}`}
+            <TaskCompletionButton
+              label={`${task.name} ${complete ? '完了を取り消す' : '完了を記録'}`}
+              complete={complete}
               disabled={disabled || (!actionable && !complete)}
               onClick={() => onComplete(task)}
-            >
-              {!complete && <span aria-hidden="true">✓</span>}
-              {complete ? '取り消す' : '完了'}
-            </button>
+            />
           </td>
           <td className="px-3 py-2.5">
             <div className="flex items-start gap-2">
@@ -197,7 +194,7 @@ export default function TaskTable({
                   id={`task-name-${task.id}`}
                   aria-label={`${task.name} 詳細を開く`}
                   onClick={(event) => onOpenTask(task, event.currentTarget)}
-                  className="text-left font-medium text-[var(--ui-text)] underline-offset-4 hover:text-[var(--ui-accent)] hover:underline"
+                  className="ui-task-name"
                 >
                   {task.name}
                 </button>
@@ -287,7 +284,7 @@ export default function TaskTable({
           <col className="w-20" />
           <col className="w-24 lg:w-32" />
         </colgroup>
-        <thead className="sticky top-0 z-10 bg-[var(--ui-raised)] text-xs text-[var(--ui-muted)]">
+        <thead className="ui-task-table-heading">
           <tr>
             <th className="px-3 py-2.5">
               <span className="sr-only">完了</span>

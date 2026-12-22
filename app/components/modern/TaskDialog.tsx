@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useId, useMemo, useRef } from 'react';
+import { useId, useMemo } from 'react';
 import type { GameTask } from '@/src/domain/game';
 import { useGame } from '@/app/context/GameContext';
 import { relatedTaskIds } from '@/src/domain/task-view';
 import { matchesPrestige } from '@/src/domain/prestige';
 import TaskPanel from './TaskPanel';
 import TaskGraph from './TaskGraph';
+import TaskDetailDrawer from './TaskDetailDrawer';
 import type { TaskDialogNavigation } from './useTaskDialogNavigation';
 
 interface TaskDialogProps {
@@ -40,45 +41,8 @@ function TaskDialogContent({ task, navigation, onAccepted, onClose }: TaskDialog
     const ids = relatedTaskIds(scopedTasks, graphRootId);
     return scopedTasks.filter((entry) => ids.has(entry.id));
   }, [scopedTasks, graphOpen, graphRootId]);
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const element = dialog.current!;
-    element.showModal();
-    return () => element.close();
-  }, []);
   return (
-    <dialog
-      ref={dialog}
-      aria-label={`${currentTask.name} 詳細`}
-      className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(100vw,38rem)] max-w-none overflow-y-auto overscroll-contain border-l border-[var(--ui-line)] bg-[var(--ui-canvas)] px-4 pb-4 text-[var(--ui-text)] shadow-2xl backdrop:bg-black/60 sm:px-6"
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) {
-          const bounds = event.currentTarget.getBoundingClientRect();
-          if (
-            event.clientX < bounds.left ||
-            event.clientX > bounds.right ||
-            event.clientY < bounds.top ||
-            event.clientY > bounds.bottom
-          )
-            onClose();
-        }
-      }}
-    >
-      <div className="sticky top-0 z-10 mb-3 flex shrink-0 items-center justify-between gap-3 border-b border-[var(--ui-line)] bg-[var(--ui-canvas)] py-3">
-        <h2 className="shrink-0 font-semibold">タスク詳細</h2>
-        <button
-          type="button"
-          autoFocus
-          className="rounded border border-slate-600 bg-slate-800 px-3 py-2"
-          onClick={onClose}
-        >
-          閉じる（Esc）
-        </button>
-      </div>
+    <TaskDetailDrawer taskName={currentTask.name} onClose={onClose}>
       <section aria-label="タスク詳細の内容">
         <TaskPanel
           key={currentTask.id}
@@ -123,6 +87,6 @@ function TaskDialogContent({ task, navigation, onAccepted, onClose }: TaskDialog
           </div>
         </section>
       )}
-    </dialog>
+    </TaskDetailDrawer>
   );
 }

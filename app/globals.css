@@ -127,6 +127,24 @@ body {
   .ui-link:hover {
     color: var(--ui-accent);
   }
+  .ui-task-table-heading {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--ui-raised);
+    color: var(--ui-muted);
+    font-size: 12px;
+  }
+  .ui-task-name {
+    color: var(--ui-text);
+    font-weight: 500;
+    text-align: left;
+    text-underline-offset: 4px;
+  }
+  .ui-task-name:hover {
+    color: var(--ui-accent);
+    text-decoration: underline;
+  }
   .ui-task-row {
     height: 52px;
     box-shadow:

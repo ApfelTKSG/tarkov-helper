@@ -8,6 +8,7 @@ import MapViewport from './MapViewport';
 import MapFloorControls from './MapFloorControls';
 import MapTaskSelectionTable from './MapTaskSelectionTable';
 import MapTaskDialog from './MapTaskDialog';
+import TaskSearchToolbar from './TaskSearchToolbar';
 import FirQuickSearch from './FirQuickSearch';
 import MapPinPopup from './MapPinPopup';
 import TaskPinConnections from './TaskPinConnections';
@@ -108,7 +109,7 @@ export default function TaskLocationMap({
     <section
       ref={section}
       aria-label={`${mapName} のタスク地図`}
-      className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded border border-[var(--ui-line)] p-3 [overflow-anchor:none] lg:overflow-hidden"
+      className="min-h-0 flex-1 overflow-y-auto overscroll-contain [overflow-anchor:none] lg:overflow-hidden"
     >
       {detailTask && (
         <MapTaskDialog
@@ -123,36 +124,39 @@ export default function TaskLocationMap({
         />
       )}
       <div className="grid min-h-0 items-stretch gap-3 lg:h-full lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[minmax(0,1fr)]">
-        <div className="order-2 flex min-h-0 min-w-0 flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <section aria-label="タスク一覧" className="ui-card order-2 flex min-h-0 min-w-0 flex-col">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3 sm:px-4">
             <h2 className="font-semibold">今回進めるタスク</h2>
-            <span aria-live="polite">{selectedTasks.length}件選択</span>
+            <span aria-live="polite" className="text-xs text-[var(--ui-muted)] tabular-nums">
+              {selectedTasks.length}件選択
+            </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              aria-label="タスク・アイテム検索"
-              placeholder="タスク・アイテムを検索"
-              className="ui-control min-h-11 min-w-0 flex-1"
-              value={query}
-              onChange={(event) => onQueryChange(event.target.value)}
-            />
-            <button
-              type="button"
-              className="ui-control min-h-11"
-              disabled={!selectedIds.length}
-              onClick={() => {
-                onSelectionChange([]);
-                setActiveObjective('');
-                setPopupPin(null);
-                setTouchTask('');
-              }}
-            >
-              選択を解除
-            </button>
-          </div>
+          <TaskSearchToolbar
+            query={query}
+            onQueryChange={onQueryChange}
+            placeholder="タスク・アイテムを検索"
+            actions={
+              <button
+                type="button"
+                className="ui-control min-h-10 rounded-lg text-xs"
+                disabled={!selectedIds.length}
+                onClick={() => {
+                  onSelectionChange([]);
+                  setActiveObjective('');
+                  setPopupPin(null);
+                  setTouchTask('');
+                }}
+              >
+                選択を解除
+              </button>
+            }
+          />
           <div
             data-task-scroll
-            className="min-h-0 max-h-[65dvh] flex-1 space-y-3 overflow-y-auto overscroll-contain pb-16 [overflow-anchor:none] [scrollbar-gutter:stable] lg:max-h-none"
+            role="region"
+            aria-label="タスク行（スクロール）"
+            tabIndex={0}
+            className="min-h-0 max-h-[65dvh] flex-1 overflow-auto overscroll-contain rounded-b-xl pb-16 [overflow-anchor:none] [scrollbar-gutter:stable] lg:max-h-none"
           >
             <MapTaskSelectionTable
               tasks={tasks}
@@ -168,12 +172,12 @@ export default function TaskLocationMap({
               onFocusTask={setFocusedTask}
             />
             {selectedTasks.some((selected) => !tasks.some((task) => task.id === selected.id)) && (
-              <p className="text-xs text-slate-400">
+              <p className="border-t border-[var(--ui-line)] px-3 py-2 text-xs text-[var(--ui-muted)]">
                 検索で非表示になった選択タスクも地図に表示しています。
               </p>
             )}
           </div>
-        </div>
+        </section>
         <div className="contents">
           <div className="order-1 flex h-[56dvh] min-h-80 min-w-0 flex-col gap-2 lg:col-start-1 lg:row-start-1 lg:h-full lg:min-h-0">
             {map && image ? (

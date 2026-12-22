@@ -10,6 +10,7 @@ export default function TaskSearchToolbar<Filter extends string>({
   activeFilter,
   onFilterChange,
   disabled = false,
+  actions,
   footer,
 }: {
   query: string;
@@ -19,6 +20,7 @@ export default function TaskSearchToolbar<Filter extends string>({
   activeFilter?: Filter;
   onFilterChange?: (filter: Filter) => void;
   disabled?: boolean;
+  actions?: ReactNode;
   footer?: ReactNode;
 }) {
   return (
@@ -53,6 +55,7 @@ export default function TaskSearchToolbar<Filter extends string>({
             ))}
           </div>
         )}
+        {actions}
       </div>
       {footer}
     </div>
