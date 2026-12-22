@@ -11,10 +11,12 @@ import MapTaskDialog from './MapTaskDialog';
 import TaskSearchToolbar from './TaskSearchToolbar';
 import FirQuickSearch from './FirQuickSearch';
 import MapPinPopup from './MapPinPopup';
+import MapExitOverlay, { MapExitFilters } from './MapExitOverlay';
 import TaskPinConnections from './TaskPinConnections';
 import { objectivePopupDetails } from '@/src/domain/objective-popup';
 import { isTransitObjective } from '@/src/domain/objective-map-locations';
 import { layoutMapPins, mapPinSizes, type MapPinSize } from '@/src/domain/map-viewport';
+import { exitPinVisible, mapExitPins, type ExitFilter } from '@/src/domain/map-exits';
 
 const markerStyles: Partial<Record<string, { label: string; symbol: string }>> = {
   findQuestItem: { label: '回収', symbol: '↑' },
@@ -77,6 +79,8 @@ export default function TaskLocationMap({
   const highlightedPinTask = hoveredPinTask || hoveredRowTask || touchTask || focusedTask;
   const connectedTask = selectedIds.includes(highlightedPinTask) ? highlightedPinTask : '';
   const [popupPin, setPopupPin] = useState<{ key: string; left: number; top: number } | null>(null);
+  const [exitFilters, setExitFilters] = useState<ReadonlySet<ExitFilter>>(() => new Set(['pmc']));
+  const [activeExitId, setActiveExitId] = useState('');
   const map = taskMaps[mapId];
   const [chosenLayer, setChosenLayer] = useState('');
   const layerId = chosenLayer || map?.defaultLayer;
@@ -86,6 +90,8 @@ export default function TaskLocationMap({
       ? mapImage(map, map.defaultLayer)
       : undefined;
   const mapName = snapshot.maps.find((entry) => entry.id === mapId)?.name ?? 'マップ';
+  const exits = mapExitPins(mapId, layerId, snapshot);
+  const visibleExits = exits.filter((point) => exitPinVisible(point, exitFilters));
   const pins = selectedTasks.flatMap((task) =>
     taskPins(task.objectives, mapId, layerId, snapshot, true).map((pin) => ({ ...pin, task })),
   );
@@ -184,6 +190,19 @@ export default function TaskLocationMap({
           <div className="order-1 flex h-[56dvh] min-h-80 min-w-0 flex-col gap-2 lg:col-start-1 lg:row-start-1 lg:h-full lg:min-h-0">
             {map && image ? (
               <>
+                <MapExitFilters
+                  points={exits}
+                  enabled={exitFilters}
+                  onToggle={(filter) => {
+                    setActiveExitId('');
+                    setExitFilters((current) => {
+                      const next = new Set(current);
+                      if (next.has(filter)) next.delete(filter);
+                      else next.add(filter);
+                      return next;
+                    });
+                  }}
+                />
                 <MapViewport
                   key={mapId}
                   image={image}
@@ -191,6 +210,7 @@ export default function TaskLocationMap({
                   name={mapName}
                   onMapInteraction={() => {
                     setPopupPin(null);
+                    setActiveExitId('');
                     setTouchTask('');
                   }}
                   attribution={
@@ -229,6 +249,7 @@ export default function TaskLocationMap({
                         onChange={(id) => {
                           setChosenLayer(id);
                           setPopupPin(null);
+                          setActiveExitId('');
                           setTouchTask('');
                         }}
                       />
@@ -320,6 +341,18 @@ export default function TaskLocationMap({
                             }}
                           />
                         ))}
+                        <MapExitOverlay
+                          points={visibleExits}
+                          view={view}
+                          size={size}
+                          selectedId={activeExitId}
+                          onSelect={(id) => {
+                            setActiveExitId(id);
+                            setPopupPin(null);
+                            setActiveObjective('');
+                            setTouchTask('');
+                          }}
+                        />
                         {groups.map(({ pins: group, x, y, width }) => {
                           const [anchor] = group;
                           return (
@@ -396,6 +429,7 @@ export default function TaskLocationMap({
                                       if (event.pointerType === 'touch') setTouchTask('');
                                     }}
                                     onClick={() => {
+                                      setActiveExitId('');
                                       if (
                                         popupPin?.key === key &&
                                         popupPin.left === left &&

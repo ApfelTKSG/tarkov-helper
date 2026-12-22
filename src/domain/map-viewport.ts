@@ -75,6 +75,7 @@ export function layoutMapPins<T extends { left: number; top: number }>(
   view: MapView & { width?: number; height?: number },
   size: MapSize,
   pinSize: MapPinSize = 24,
+  placement: 'above' | 'below' = 'above',
 ) {
   const groups = pins
     .filter((pin) => {
@@ -94,9 +95,9 @@ export function layoutMapPins<T extends { left: number; top: number }>(
       ),
     );
     const y = Math.max(
-      height,
+      placement === 'above' ? height : 0,
       Math.min(
-        size.height,
+        placement === 'above' ? size.height : size.height - height,
         (view.y + (group[0].top / 100) * (view.height ?? view.scale)) * size.height,
       ),
     );
@@ -111,8 +112,9 @@ export function layoutMapPins<T extends { left: number; top: number }>(
         const b = bounds(groups[j]);
         if (
           Math.abs(a.x - b.x) < (a.width + b.width) / 2 + 4 &&
-          a.y > b.y - b.height - 4 &&
-          b.y > a.y - a.height - 4
+          (placement === 'above'
+            ? a.y > b.y - b.height - 4 && b.y > a.y - a.height - 4
+            : a.y < b.y + b.height + 4 && b.y < a.y + a.height + 4)
         ) {
           groups[i].push(...groups[j]);
           groups.splice(j, 1);

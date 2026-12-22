@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { taskPins, taskAreas } from '../src/domain/task-pins.ts';
 import { objectiveMapLocations } from '../src/domain/objective-map-locations.ts';
+import { exitPinVisible, mapExitPins } from '../src/domain/map-exits.ts';
 
 const customs = '56f40101d2720b2a4d8b45d6';
 const shoreline = '5704e554d2720bac5b8b456e';
@@ -13,6 +14,40 @@ const snapshot = JSON.parse(
   readFileSync(new URL(`../public/game-data/${manifest.modes.regular.file}`, import.meta.url)),
 );
 const task = (name) => snapshot.tasks.find((entry) => entry.englishName === name);
+
+test('Customs exit overlay reads the catalog and treats shared extracts as one point in either filter', () => {
+  const pins = mapExitPins(customs, undefined, snapshot);
+  assert.ok(pins.some((pin) => pin.kind === 'pmc' && pin.name === 'Crossroads'));
+  assert.ok(pins.some((pin) => pin.kind === 'scav' && pin.name === 'Crossroads'));
+  assert.ok(pins.some((pin) => pin.kind === 'transit' && pin.name === 'Shoreline'));
+  const flareExit = pins.find((pin) => pin.name === 'Railroad Passage (Flare)');
+  assert.equal(flareExit?.top, 0);
+  assert.equal(flareExit?.atEdge, true);
+  const shared = pins.find((pin) => pin.kind === 'shared');
+  assert.ok(shared);
+  assert.ok(exitPinVisible(shared, new Set(['pmc'])));
+  assert.ok(exitPinVisible(shared, new Set(['scav'])));
+  assert.equal(exitPinVisible(shared, new Set(['transit'])), false);
+  assert.ok(pins.every(({ left, top }) => left >= 0 && left <= 100 && top >= 0 && top <= 100));
+});
+
+test('the exit overlay respects empty snapshot groups and skips exits without valid coordinates', () => {
+  const context = {
+    mode: 'regular',
+    maps: [
+      {
+        id: customs,
+        extracts: [
+          { id: 'no-position', name: 'No position', faction: 'pmc' },
+          { id: 'unknown-faction', name: 'Unknown', position: { x: 0, y: 0, z: 0 } },
+          { id: 'outside', name: 'Far outside', faction: 'scav', position: { x: 1e6, y: 0, z: 0 } },
+        ],
+        transits: [],
+      },
+    ],
+  };
+  assert.deepEqual(mapExitPins(customs, undefined, context), []);
+});
 
 test('Capturing Outposts displays the supplied polygon once per map, rather than a guessed bounding box', () => {
   const objectives = task('Capturing Outposts').objectives;
