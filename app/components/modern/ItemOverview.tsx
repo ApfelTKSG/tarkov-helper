@@ -67,16 +67,6 @@ export default function ItemOverview({
   };
   return (
     <>
-      <div className="flex shrink-0 items-center justify-between gap-3 px-3 py-2 text-xs text-slate-400 sm:px-4">
-        <span>{visible.length}種類</span>
-        <span>
-          確保済み{' '}
-          <span className="tabular-nums text-slate-200">
-            {entries.filter((entry) => entry.value >= entry.maximum).length} / {entries.length}
-          </span>{' '}
-          種類
-        </span>
-      </div>
       <div
         role="region"
         aria-label="FiRアイテム（スクロール）"
@@ -88,7 +78,7 @@ export default function ItemOverview({
           if (!grouped.length) return null;
           return (
             <section key={group.id} aria-label={`${group.label}のFiRアイテム`} className="mb-4">
-              <h2 className="sticky top-0 z-10 border-y border-[var(--ui-line)] bg-[var(--ui-surface)] px-3 py-2 text-sm font-semibold sm:px-4">
+              <h2 className="sticky top-0 z-10 border-b border-[var(--ui-line)] bg-[var(--ui-surface)] px-3 py-2 text-sm font-semibold sm:px-4">
                 {group.label}
                 <span className="ml-2 text-xs font-normal text-[var(--ui-muted)]">
                   {grouped.length}種類

@@ -53,7 +53,6 @@ function FirDashboardContent({
   );
   return (
     <div className="ui-card flex min-h-0 min-w-0 flex-1 flex-col">
-      <h1 className="px-3 pt-3 font-semibold sm:px-4">FiRアイテム</h1>
       <TaskSearchToolbar
         query={query}
         onQueryChange={setQuery}
