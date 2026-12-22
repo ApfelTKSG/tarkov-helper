@@ -24,6 +24,8 @@ import { COLLECTOR_ID } from './CollectorBadge';
 import ApiImage from './ApiImage';
 import TaskFirPopover from './TaskFirPopover';
 import TaskCompletionButton from './TaskCompletionButton';
+import TaskFavoriteButton from './TaskFavoriteButton';
+import TaskWikiLinks from './TaskWikiLinks';
 
 const number = (value: number) => value.toLocaleString('ja-JP', { maximumFractionDigits: 3 });
 export default function TaskTable({
@@ -45,7 +47,7 @@ export default function TaskTable({
   showTrader?: boolean;
   highlightedTaskIds?: string[];
 }) {
-  const { profile, snapshot, availability, edit, ready, storageError } = useGame();
+  const { profile, snapshot, availability, ready, storageError } = useGame();
   const [openGroups, setOpenGroups] = useState<string[]>(['unknown']);
   const [columnSort, setColumnSort] = useState<{
     key: 'map' | 'reputation';
@@ -126,6 +128,7 @@ export default function TaskTable({
 
     const variant = taskVariantLabel(task, snapshot.tasks);
     const mapIds = taskMapIds(task);
+    const trader = snapshot.traders.find((entry) => entry.id === task.trader);
 
     const metadata = [variant, lock?.hint].filter(Boolean).join(' · ');
     return (
@@ -157,37 +160,22 @@ export default function TaskTable({
             <div className="flex items-start gap-2">
               {showTrader && (
                 <Link
-                  href={`/traders/${traderNameToSlug(snapshot.traders.find((t) => t.id === task.trader)?.englishName ?? '')}`}
-                  title={snapshot.traders.find((t) => t.id === task.trader)?.name}
-                  aria-label={snapshot.traders.find((t) => t.id === task.trader)?.name}
+                  href={`/traders/${traderNameToSlug(trader?.englishName ?? '')}`}
+                  title={trader?.name}
+                  aria-label={trader?.name}
                 >
                   <ApiImage
-                    src={snapshot.traders.find((t) => t.id === task.trader)?.imageLink}
-                    name={snapshot.traders.find((t) => t.id === task.trader)?.name ?? ''}
+                    src={trader?.imageLink}
+                    name={trader?.name ?? ''}
                     className="h-7 w-7 shrink-0 rounded object-cover"
                   />
                 </Link>
               )}
-              <button
-                type="button"
-                aria-label={`${task.name} お気に入り`}
-                aria-pressed={profile.favorites.includes(task.id) && !complete}
-                disabled={disabled || complete}
-                className={`shrink-0 ${profile.favorites.includes(task.id) ? 'text-amber-300' : 'text-slate-500 hover:text-slate-200'} disabled:opacity-20`}
-                onClick={() => {
-                  if (
-                    edit((p) => ({
-                      ...p,
-                      favorites: p.favorites.includes(task.id)
-                        ? p.favorites.filter((id) => id !== task.id)
-                        : [...p.favorites, task.id],
-                    }))
-                  )
-                    onSaved('お気に入りを保存しました');
-                }}
-              >
-                {profile.favorites.includes(task.id) && !complete ? '★' : '☆'}
-              </button>
+              <TaskFavoriteButton
+                taskId={task.id}
+                taskName={task.name}
+                onSaved={() => onSaved('お気に入りを保存しました')}
+              />
               <div className="min-w-0">
                 <button
                   type="button"
@@ -251,17 +239,7 @@ export default function TaskTable({
             {number(reward)}
           </td>
           <td className="px-3 py-2.5 text-right">
-            {task.wikiLink && (
-              <a
-                href={task.wikiLink}
-                target="_blank"
-                rel="noreferrer"
-                className="ui-link text-xs hover:underline"
-                aria-label={`${task.name} Wikiを開く`}
-              >
-                Wiki ↗
-              </a>
-            )}
+            <TaskWikiLinks task={task} traderName={trader?.englishName} compact />
           </td>
         </tr>
       </Fragment>

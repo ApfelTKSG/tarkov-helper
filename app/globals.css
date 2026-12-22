@@ -152,7 +152,7 @@ body {
       inset 0 0 0 999px transparent;
     transition: box-shadow 1s ease-out;
   }
-  .ui-task-row:hover {
+  .ui-task-row[data-state]:hover {
     background: var(--ui-surface);
   }
   .ui-task-row[data-state='locked'] {

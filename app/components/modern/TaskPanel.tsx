@@ -12,6 +12,8 @@ import CollectorBadge, { COLLECTOR_ID } from './CollectorBadge';
 import { taskVariantLabel } from '@/src/domain/task-variant';
 import { taskGraphStatus, taskRewardLabels } from '@/src/domain/task-presentation';
 import { setTaskAvailability } from '@/src/domain/task-availability';
+import TaskFavoriteButton from './TaskFavoriteButton';
+import TaskWikiLinks from './TaskWikiLinks';
 
 export const stateNames: Record<TaskState, string> = {
   unstarted: '未受注',
@@ -19,7 +21,6 @@ export const stateNames: Record<TaskState, string> = {
   complete: '完了',
   failed: '失敗',
 };
-const control = 'rounded border border-slate-600 bg-slate-900 px-2 py-1';
 
 export default function TaskPanel({
   task,
@@ -33,7 +34,6 @@ export default function TaskPanel({
   const { profile, snapshot, edit, availability, ready, storageError } = useGame();
   const result = availability(task);
   const assumed = assumeUnknownAvailable && isTraderTaskAssumedAvailable(task, profile, result);
-  const favorite = profile.tasks[task.id] !== 'complete' && profile.favorites.includes(task.id);
   const taskState = profile.tasks[task.id] ?? 'unstarted';
   const canAccept = taskState === 'unstarted' && !assumed && !isActionable(task, profile, result);
   const closedTask = taskState === 'complete' || taskState === 'failed';
@@ -85,33 +85,9 @@ export default function TaskPanel({
           </p>
           {variant && <p className="text-xs text-[var(--ui-muted)]">{variant}</p>}
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            aria-label={`${task.name} お気に入り`}
-            aria-pressed={favorite}
-            className={`${control} ${favorite ? 'text-amber-300' : ''}`}
-            disabled={!!storageError || taskState === 'complete'}
-            onClick={() =>
-              edit((p) => ({
-                ...p,
-                favorites: p.favorites.includes(task.id)
-                  ? p.favorites.filter((id) => id !== task.id)
-                  : [...p.favorites, task.id],
-              }))
-            }
-          >
-            {favorite ? '★' : '☆'}
-          </button>
-          {task.wikiLink && (
-            <a
-              className="ui-link text-sm hover:underline"
-              href={task.wikiLink}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Wiki ↗
-            </a>
-          )}
+        <div className="flex flex-wrap items-center gap-2">
+          <TaskFavoriteButton taskId={task.id} taskName={task.name} />
+          <TaskWikiLinks task={task} traderName={trader?.englishName} />
         </div>
       </div>
       {!!task.objectives.length && (

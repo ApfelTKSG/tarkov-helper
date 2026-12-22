@@ -69,11 +69,13 @@ export default function TaskLocationMap({
 }) {
   const [activeObjective, setActiveObjective] = useState('');
   const section = useRef<HTMLElement>(null);
-  const [hoveredTask, setHoveredTask] = useState('');
+  const [hoveredRowTask, setHoveredRowTask] = useState('');
+  const [hoveredPinTask, setHoveredPinTask] = useState('');
   const [focusedTask, setFocusedTask] = useState('');
   const [touchTask, setTouchTask] = useState('');
-  const highlightedTask = hoveredTask || touchTask || focusedTask;
-  const connectedTask = selectedIds.includes(highlightedTask) ? highlightedTask : '';
+  const highlightedRowTask = hoveredPinTask || touchTask || focusedTask;
+  const highlightedPinTask = hoveredPinTask || hoveredRowTask || touchTask || focusedTask;
+  const connectedTask = selectedIds.includes(highlightedPinTask) ? highlightedPinTask : '';
   const [popupPin, setPopupPin] = useState<{ key: string; left: number; top: number } | null>(null);
   const map = taskMaps[mapId];
   const [chosenLayer, setChosenLayer] = useState('');
@@ -167,8 +169,8 @@ export default function TaskLocationMap({
               onDetails={setDetailTaskId}
               onComplete={onComplete}
               completionDisabled={completionDisabled}
-              highlightedTask={highlightedTask}
-              onHover={setHoveredTask}
+              highlightedTask={highlightedRowTask}
+              onHover={setHoveredRowTask}
               onFocusTask={setFocusedTask}
             />
             {selectedTasks.some((selected) => !tasks.some((task) => task.id === selected.id)) && (
@@ -352,12 +354,12 @@ export default function TaskLocationMap({
                                     className="grid shrink-0 place-items-center rounded-full border border-neutral-200/85 bg-neutral-950/90 font-bold text-white aria-pressed:border-white aria-pressed:text-white aria-pressed:ring-1 aria-pressed:ring-white/80 data-[task-highlighted=true]:border-white data-[task-highlighted=true]:ring-1 data-[task-highlighted=true]:ring-white/80"
                                     data-map-layer={onLayer ? 'current' : 'other'}
                                     data-task-pin={task.id}
-                                    data-task-highlighted={highlightedTask === task.id}
+                                    data-task-highlighted={highlightedPinTask === task.id}
                                     onPointerEnter={(event) => {
-                                      if (event.pointerType !== 'touch') setHoveredTask(task.id);
+                                      if (event.pointerType !== 'touch') setHoveredPinTask(task.id);
                                     }}
                                     onPointerLeave={(event) => {
-                                      if (event.pointerType !== 'touch') setHoveredTask('');
+                                      if (event.pointerType !== 'touch') setHoveredPinTask('');
                                     }}
                                     onFocus={(event) => {
                                       if (event.currentTarget.matches(':focus-visible'))
@@ -384,7 +386,8 @@ export default function TaskLocationMap({
                                     onPointerDown={(event) => {
                                       event.stopPropagation();
                                       if (event.pointerType === 'touch') {
-                                        setHoveredTask('');
+                                        setHoveredPinTask('');
+                                        setHoveredRowTask('');
                                         setFocusedTask('');
                                       }
                                       setTouchTask(event.pointerType === 'touch' ? task.id : '');

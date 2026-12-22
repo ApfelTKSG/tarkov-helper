@@ -5,6 +5,8 @@ import type { GameSnapshot, GameTask } from '@/src/domain/game';
 import { taskRewardLabels } from '@/src/domain/task-presentation';
 import TaskDetailDrawer from './TaskDetailDrawer';
 import TaskCompletionButton from './TaskCompletionButton';
+import TaskFavoriteButton from './TaskFavoriteButton';
+import TaskWikiLinks from './TaskWikiLinks';
 
 export default function MapTaskDialog({
   task,
@@ -22,10 +24,6 @@ export default function MapTaskDialog({
   completionDisabled: boolean;
 }) {
   const trader = snapshot.traders.find((entry) => entry.id === task.trader);
-  const jpWiki = task.story
-    ? `https://wikiwiki.jp/eft/ストーリータスク/${encodeURIComponent(task.name)}`
-    : trader &&
-      `https://wikiwiki.jp/eft/${encodeURIComponent(trader.englishName)}/${encodeURIComponent(task.englishName.replace(/\s*\[PVP ZONE\]$/i, '').trim())}`;
   const name = (id: string) =>
     snapshot.items[id]?.name ?? snapshot.questItems?.[id]?.name ?? `名称不明（${id}）`;
   const keys = [
@@ -45,13 +43,17 @@ export default function MapTaskDialog({
                 : [trader?.name, taskRewardLabels(task).experience].filter(Boolean).join(' · ')}
             </p>
           </div>
-          <div className="w-20 shrink-0">
-            <TaskCompletionButton
-              label={task.story ? 'この目標を完了として記録' : 'タスク全体を完了として記録'}
-              title={task.story ? 'この目標を完了として記録' : 'タスク全体を完了として記録'}
-              disabled={completionDisabled}
-              onClick={onComplete}
-            />
+          <div className="flex flex-wrap items-center gap-2">
+            {!task.story && <TaskFavoriteButton taskId={task.id} taskName={task.name} />}
+            <TaskWikiLinks task={task} traderName={trader?.englishName} />
+            <div className="w-16 shrink-0">
+              <TaskCompletionButton
+                label={task.story ? 'この目標を完了として記録' : 'タスク全体を完了として記録'}
+                title={task.story ? 'この目標を完了として記録' : 'タスク全体を完了として記録'}
+                disabled={completionDisabled}
+                onClick={onComplete}
+              />
+            </div>
           </div>
         </header>
         {task.story && (
@@ -62,28 +64,6 @@ export default function MapTaskDialog({
             ストーリー全体の進捗を見る
           </Link>
         )}
-        <nav aria-label="タスクのWiki" className="mb-3 flex flex-wrap gap-4 text-sm">
-          {task.wikiLink && (
-            <a
-              className="ui-link inline-flex min-h-11 items-center underline"
-              href={task.wikiLink}
-              target="_blank"
-              rel="noreferrer"
-            >
-              英語Wiki ↗
-            </a>
-          )}
-          {jpWiki && (
-            <a
-              className="ui-link inline-flex min-h-11 items-center underline"
-              href={jpWiki}
-              target="_blank"
-              rel="noreferrer"
-            >
-              日本語Wiki ↗
-            </a>
-          )}
-        </nav>
         {!!keys.length && (
           <p className="mb-3 text-xs text-[var(--ui-muted)]">
             このマップでのタスク全体の鍵候補（目標との対応は未確認）：{keys.map(name).join(' / ')}

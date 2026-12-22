@@ -3,6 +3,7 @@
 import type { GameSnapshot, GameTask } from '@/src/domain/game';
 import { objectiveSummary, objectiveTargetNote } from '@/src/domain/objective-summary';
 import TaskCompletionButton from './TaskCompletionButton';
+import TaskFavoriteButton from './TaskFavoriteButton';
 
 export default function MapTaskSelectionTable({
   tasks,
@@ -108,23 +109,28 @@ export default function MapTaskSelectionTable({
                 </label>
               </td>
               <td className="px-2 py-3 align-top break-words">
-                <button
-                  type="button"
-                  aria-label={`${rowLabel} 詳細を開く`}
-                  aria-haspopup="dialog"
-                  className="ui-task-name break-words"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onDetails(task.id);
-                  }}
-                >
-                  {task.name}
-                </button>
-                <span className="block text-xs text-[var(--ui-muted)]">
-                  {task.story
-                    ? `ストーリー · タスク ${task.story.taskIndex}`
-                    : snapshot.traders.find((trader) => trader.id === task.trader)?.name}
-                </span>
+                <div className="flex items-start gap-1">
+                  {!task.story && <TaskFavoriteButton taskId={task.id} taskName={task.name} />}
+                  <div className="min-w-0">
+                    <button
+                      type="button"
+                      aria-label={`${rowLabel} 詳細を開く`}
+                      aria-haspopup="dialog"
+                      className="ui-task-name break-words"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onDetails(task.id);
+                      }}
+                    >
+                      {task.name}
+                    </button>
+                    <span className="block text-xs text-[var(--ui-muted)]">
+                      {task.story
+                        ? `ストーリー · タスク ${task.story.taskIndex}`
+                        : snapshot.traders.find((trader) => trader.id === task.trader)?.name}
+                    </span>
+                  </div>
+                </div>
               </td>
               <td className="px-2 py-3 align-top text-xs leading-5 break-words text-[var(--ui-muted)]">
                 <p className="line-clamp-3" title={summary}>
