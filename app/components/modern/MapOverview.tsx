@@ -39,12 +39,6 @@ export default function MapOverview() {
   const maps = snapshot.maps.filter(visibleMap);
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">どこへ行きますか？</h1>
-        <p className="text-sm text-[var(--ui-muted)]">
-          マップを選んで、今回のレイドで進めるタスクを確認。
-        </p>
-      </div>
       <ul
         aria-label="出撃先のマップ"
         className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 xl:grid-cols-4 sm:gap-x-5"
