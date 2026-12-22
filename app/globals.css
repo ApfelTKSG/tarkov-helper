@@ -129,6 +129,10 @@ body {
   }
   .ui-task-row {
     height: 52px;
+    box-shadow:
+      inset 3px 0 transparent,
+      inset 0 0 0 999px transparent;
+    transition: box-shadow 1s ease-out;
   }
   .ui-task-row:hover {
     background: var(--ui-surface);
@@ -156,7 +160,14 @@ body {
     color: #dfcb83;
   }
   .ui-task-row[data-highlighted='true'] {
-    background-image: linear-gradient(#ccba8d20, #ccba8d20);
-    box-shadow: inset 3px 0 var(--ui-accent);
+    box-shadow:
+      inset 3px 0 var(--ui-accent),
+      inset 0 0 0 999px #ccba8d20;
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ui-task-row {
+      transition: none;
+    }
   }
 }

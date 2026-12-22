@@ -274,17 +274,8 @@ export default function TraderDashboard({
           </div>
         )}
       </section>
-      <section
-        aria-labelledby="trader-tasks-title"
-        className="ui-card flex min-w-0 flex-1 flex-col lg:min-h-0"
-      >
+      <section aria-label="タスク一覧" className="ui-card flex min-w-0 flex-1 flex-col lg:min-h-0">
         <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-[var(--ui-line)] p-3 sm:px-4">
-          <h2 id="trader-tasks-title" className="mr-auto text-base font-semibold">
-            タスク
-          </h2>
-          <span role="status" className="text-xs text-[var(--ui-muted)] tabular-nums">
-            {visibleTasks.length}件表示
-          </span>
           <div className="flex min-w-0 flex-[1_1_100%] flex-wrap items-center gap-2">
             <input
               type="search"
@@ -331,11 +322,6 @@ export default function TraderDashboard({
           <span role="status" className="sr-only">
             {highlight && `${highlight.label} · 10秒間強調`}
           </span>
-          {highlight && (
-            <button type="button" className="ui-link text-xs" onClick={() => setHighlight(null)}>
-              強調を解除 ×
-            </button>
-          )}
         </div>
         <TaskTable
           tasks={visibleTasks}
