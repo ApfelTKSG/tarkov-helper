@@ -1,15 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import {
-  ReactFlow,
-  Background,
-  Controls,
-  MarkerType,
-  Position,
-  type Node,
-  type Edge,
-} from '@xyflow/react';
+import { ReactFlow, Background, MarkerType, Position, type Node, type Edge } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useGame } from '@/app/context/GameContext';
 import type { GameTask } from '@/src/domain/game';
@@ -393,7 +385,6 @@ export default function TaskGraph({
           onNodeClick={(event, node) => activateNode(node.id, event.shiftKey)}
         >
           <Background color="#334155" />
-          <Controls />
         </ReactFlow>
       </div>
     </TaskGraphHoverContext.Provider>

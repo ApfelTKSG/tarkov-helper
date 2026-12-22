@@ -6,21 +6,19 @@ export default function TaskSearchToolbar<Filter extends string>({
   query,
   onQueryChange,
   placeholder = 'タスク・アイテム・マップを検索',
-  filters,
+  filters = [],
   activeFilter,
   onFilterChange,
   disabled = false,
-  children,
   footer,
 }: {
   query: string;
   onQueryChange: (query: string) => void;
   placeholder?: string;
-  filters: { value: Filter; label: string; count: number }[];
+  filters?: { value: Filter; label: string; count: number }[];
   activeFilter?: Filter;
-  onFilterChange: (filter: Filter) => void;
+  onFilterChange?: (filter: Filter) => void;
   disabled?: boolean;
-  children?: ReactNode;
   footer?: ReactNode;
 }) {
   return (
@@ -34,26 +32,27 @@ export default function TaskSearchToolbar<Filter extends string>({
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
         />
-        <div
-          role="group"
-          aria-label="タスクの表示範囲"
-          className="flex max-w-full flex-wrap gap-1 rounded-lg bg-[var(--ui-canvas)] p-1"
-        >
-          {filters.map(({ value, label, count }) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={activeFilter === value}
-              disabled={disabled}
-              className="flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs text-[var(--ui-muted)] hover:text-[var(--ui-text)] aria-pressed:bg-[var(--ui-raised)] aria-pressed:text-[var(--ui-accent)] disabled:opacity-40 sm:px-3"
-              onClick={() => onFilterChange(value)}
-            >
-              {label}
-              <span className="tabular-nums">{count}</span>
-            </button>
-          ))}
-        </div>
-        {children}
+        {filters.length > 0 && (
+          <div
+            role="group"
+            aria-label="タスクの表示範囲"
+            className="flex max-w-full flex-wrap gap-1 rounded-lg bg-[var(--ui-canvas)] p-1"
+          >
+            {filters.map(({ value, label, count }) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={activeFilter === value}
+                disabled={disabled}
+                className="flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs text-[var(--ui-muted)] hover:text-[var(--ui-text)] aria-pressed:bg-[var(--ui-raised)] aria-pressed:text-[var(--ui-accent)] disabled:opacity-40 sm:px-3"
+                onClick={() => onFilterChange?.(value)}
+              >
+                {label}
+                <span className="tabular-nums">{count}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {footer}
     </div>
