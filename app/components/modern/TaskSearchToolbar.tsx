@@ -2,10 +2,39 @@
 
 import type { ReactNode } from 'react';
 
+export function ToolbarFilterButton({
+  label,
+  count,
+  pressed,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  count?: number;
+  pressed: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      disabled={disabled}
+      className="flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs whitespace-nowrap text-[var(--ui-muted)] hover:text-[var(--ui-text)] aria-pressed:bg-[var(--ui-raised)] aria-pressed:text-[var(--ui-accent)] disabled:opacity-40 sm:px-3"
+      onClick={onClick}
+    >
+      {label}
+      {count !== undefined && <span className="tabular-nums">{count}</span>}
+    </button>
+  );
+}
+
 export default function TaskSearchToolbar<Filter extends string>({
   query,
   onQueryChange,
   placeholder = 'タスク・アイテム・マップを検索',
+  searchLabel = 'タスク・アイテム検索',
+  filterLabel = 'タスクの表示範囲',
   filters = [],
   activeFilter,
   onFilterChange,
@@ -16,7 +45,9 @@ export default function TaskSearchToolbar<Filter extends string>({
   query: string;
   onQueryChange: (query: string) => void;
   placeholder?: string;
-  filters?: { value: Filter; label: string; count: number }[];
+  searchLabel?: string;
+  filterLabel?: string;
+  filters?: readonly { value: Filter; label: string; count?: number }[];
   activeFilter?: Filter;
   onFilterChange?: (filter: Filter) => void;
   disabled?: boolean;
@@ -28,7 +59,7 @@ export default function TaskSearchToolbar<Filter extends string>({
       <div className="flex min-w-0 flex-[1_1_100%] flex-wrap items-center gap-2">
         <input
           type="search"
-          aria-label="タスク・アイテム検索"
+          aria-label={searchLabel}
           className="ui-control min-h-10 min-w-0 flex-[1_1_14rem] rounded-lg"
           placeholder={placeholder}
           value={query}
@@ -37,21 +68,18 @@ export default function TaskSearchToolbar<Filter extends string>({
         {filters.length > 0 && (
           <div
             role="group"
-            aria-label="タスクの表示範囲"
+            aria-label={filterLabel}
             className="flex max-w-full flex-wrap gap-1 rounded-lg bg-[var(--ui-canvas)] p-1"
           >
             {filters.map(({ value, label, count }) => (
-              <button
+              <ToolbarFilterButton
                 key={value}
-                type="button"
-                aria-pressed={activeFilter === value}
+                label={label}
+                count={count}
+                pressed={activeFilter === value}
                 disabled={disabled}
-                className="flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs text-[var(--ui-muted)] hover:text-[var(--ui-text)] aria-pressed:bg-[var(--ui-raised)] aria-pressed:text-[var(--ui-accent)] disabled:opacity-40 sm:px-3"
                 onClick={() => onFilterChange?.(value)}
-              >
-                {label}
-                <span className="tabular-nums">{count}</span>
-              </button>
+              />
             ))}
           </div>
         )}

@@ -65,8 +65,8 @@ export default function ItemOverview({
   };
   return (
     <>
-      <div className="flex shrink-0 items-center justify-between gap-3 text-xs text-slate-400">
-        <span>{visible.length}種類 · LL順 · 未完了の前提タスク数も考慮</span>
+      <div className="flex shrink-0 items-center justify-between gap-3 px-3 py-2 text-xs text-slate-400 sm:px-4">
+        <span>{visible.length}種類</span>
         <span>
           確保済み{' '}
           <span className="tabular-nums text-slate-200">
@@ -79,20 +79,20 @@ export default function ItemOverview({
         role="region"
         aria-label="FiRアイテム（スクロール）"
         tabIndex={0}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-slate-700 [scrollbar-gutter:stable]"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-b-xl [scrollbar-gutter:stable]"
       >
         {firLoyaltyGroups.map((group) => {
           const grouped = visible.filter((entry) => entry.loyalty.group === group.id);
           if (!grouped.length) return null;
           return (
             <section key={group.id} aria-label={`${group.label}のFiRアイテム`} className="mb-4">
-              <h2 className="sticky top-0 z-10 border-y border-[var(--ui-line)] bg-[var(--ui-surface)] px-2 py-2 text-sm font-semibold">
+              <h2 className="sticky top-0 z-10 border-y border-[var(--ui-line)] bg-[var(--ui-surface)] px-3 py-2 text-sm font-semibold sm:px-4">
                 {group.label}
                 <span className="ml-2 text-xs font-normal text-[var(--ui-muted)]">
                   {grouped.length}種類
                 </span>
               </h2>
-              <div className="grid items-start gap-x-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+              <div className="grid items-start gap-x-5 px-3 sm:grid-cols-2 sm:px-4 xl:grid-cols-3 2xl:grid-cols-4">
                 {grouped.map((entry) => (
                   <article
                     key={entry.key}
