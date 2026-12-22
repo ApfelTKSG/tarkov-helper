@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { taskPins, taskAreas } from '../src/domain/task-pins.ts';
 import { objectiveMapLocations } from '../src/domain/objective-map-locations.ts';
-import { exitPinVisible, mapExitPins } from '../src/domain/map-exits.ts';
+import { exitPinVisible, mapExitPins, mapLocations } from '../src/domain/map-exits.ts';
 
 const customs = '56f40101d2720b2a4d8b45d6';
 const shoreline = '5704e554d2720bac5b8b456e';
@@ -47,6 +47,19 @@ test('the exit overlay respects empty snapshot groups and skips exits without va
     ],
   };
   assert.deepEqual(mapExitPins(customs, undefined, context), []);
+});
+
+test('Customs omits the retired RUAF Roadblock pins without hiding the Woods exit', () => {
+  assert.equal(
+    mapLocations(customs, snapshot).extracts.filter((pin) => pin.name === 'RUAF Roadblock').length,
+    2,
+  );
+  assert.equal(
+    mapExitPins(customs, undefined, snapshot).some((pin) => pin.name === 'RUAF Roadblock'),
+    false,
+  );
+  const woods = '5704e3c2d2720bac5b8b4567';
+  assert.ok(mapExitPins(woods, undefined, snapshot).some((pin) => pin.name === 'RUAF Roadblock'));
 });
 
 test('exit conditions distinguish additional requirements, confirmed open exits and unverified exits', () => {

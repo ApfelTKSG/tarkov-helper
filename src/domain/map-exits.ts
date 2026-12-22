@@ -20,6 +20,12 @@ export interface MapExitPin {
 
 const clampToImage = (percent: number) => Math.min(100, Math.max(0, percent));
 
+// The coordinate catalog still includes both retired Customs RUAF Roadblock entries.
+const retiredCustomsExitIds = new Set([
+  'aa56e9228b8452533873eeffa11b587007f49429', // PMC
+  'ad8fc418508df45199927afc5ea8c981337ecd64', // SCAV
+]);
+
 export function mapLocations(mapId: string, context?: MapLocationContext): Required<MapLocations> {
   const map = context?.maps.find((entry) => entry.id === mapId);
   const fallback = (catalog[context?.mode ?? 'regular'] as Record<string, MapLocations>)[mapId];
@@ -38,6 +44,10 @@ export function mapExitPins(
   if (!map) return [];
   const layer = map.layers?.find((entry) => entry.id === (layerId ?? map.defaultLayer));
   const { extracts, transits } = mapLocations(mapId, context);
+  const visibleExtracts =
+    mapId === '56f40101d2720b2a4d8b45d6'
+      ? extracts.filter((point) => !retiredCustomsExitIds.has(point.id))
+      : extracts;
   const project = (id: string, kind: ExitKind, name: string, position?: WorldPosition) => {
     if (!position) return [];
     const point = projectMapPosition(position, map, true);
@@ -61,7 +71,7 @@ export function mapExitPins(
     ];
   };
   return [
-    ...extracts.flatMap(({ id, faction, name, position }) =>
+    ...visibleExtracts.flatMap(({ id, faction, name, position }) =>
       faction === 'pmc' || faction === 'scav' || faction === 'shared'
         ? project(id, faction, name, position)
         : [],
