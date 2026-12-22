@@ -38,72 +38,54 @@ export default function MapOverview() {
     for (const map of task.objectives[0].maps ?? []) counts.set(map, (counts.get(map) ?? 0) + 1);
   const maps = snapshot.maps.filter(visibleMap);
   return (
-    <div className="space-y-6">
-      <ul
-        aria-label="出撃先のマップ"
-        className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 xl:grid-cols-4 sm:gap-x-5"
-      >
-        {maps.map((map) => {
-          const count = counts.get(map.id) ?? 0;
-          return (
-            <li key={map.id} className="min-w-0">
-              <Link
-                href={`/maps?map=${encodeURIComponent(map.id)}`}
-                className="group block h-full overflow-hidden rounded border border-[var(--ui-line)] bg-[var(--ui-surface)] transition-colors hover:border-[var(--ui-accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ui-accent)]"
-                aria-label={`${map.name}：進行可能なタスク ${count}件を確認`}
-              >
-                <div className="relative aspect-[16/9] overflow-hidden border-b border-[var(--ui-line)] bg-[var(--ui-canvas)]">
-                  {photoMaps.has(map.id) ? (
-                    <ApiImage
-                      src={`${photoRoot}/${map.id}.png`}
-                      name={`${map.name} の風景`}
-                      className="h-full w-full object-cover opacity-90 transition-opacity group-hover:opacity-100"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-xs text-[var(--ui-muted)]">
-                      写真準備中
-                    </div>
-                  )}
-                </div>
-                <div className="space-y-3 px-3 py-3 sm:px-4">
-                  <div className="flex min-h-12 items-start justify-between gap-2 sm:min-h-7">
-                    <h2 className="text-base leading-6 font-semibold break-words">{map.name}</h2>
-                    <span
-                      aria-hidden="true"
-                      className="text-[var(--ui-muted)] group-hover:text-[var(--ui-accent)]"
-                    >
-                      →
-                    </span>
+    <ul
+      aria-label="出撃先のマップ"
+      className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 xl:grid-cols-4 sm:gap-x-5"
+    >
+      {maps.map((map) => {
+        const count = counts.get(map.id) ?? 0;
+        return (
+          <li key={map.id} className="min-w-0">
+            <Link
+              href={`/maps?map=${encodeURIComponent(map.id)}`}
+              className="group block h-full overflow-hidden rounded border border-[var(--ui-line)] bg-[var(--ui-surface)] transition-colors hover:border-[var(--ui-accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ui-accent)]"
+              aria-label={`${map.name}：進行可能なタスク ${count}件を確認`}
+            >
+              <div className="relative aspect-[16/9] overflow-hidden border-b border-[var(--ui-line)] bg-[var(--ui-canvas)]">
+                {photoMaps.has(map.id) ? (
+                  <ApiImage
+                    src={`${photoRoot}/${map.id}.png`}
+                    name={`${map.name} の風景`}
+                    className="h-full w-full object-cover opacity-90 transition-opacity group-hover:opacity-100"
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-xs text-[var(--ui-muted)]">
+                    写真準備中
                   </div>
-                  <p className="flex items-baseline justify-between gap-2 text-xs text-[var(--ui-muted)] sm:text-sm">
-                    <span>進行可能なタスク</span>
-                    <span className="text-base text-[var(--ui-text)] tabular-nums">
-                      {count}
-                      <span className="ml-1 text-xs text-[var(--ui-muted)]">件</span>
-                    </span>
-                  </p>
+                )}
+              </div>
+              <div className="space-y-3 px-3 py-3 sm:px-4">
+                <div className="flex min-h-12 items-start justify-between gap-2 sm:min-h-7">
+                  <h2 className="text-base leading-6 font-semibold break-words">{map.name}</h2>
+                  <span
+                    aria-hidden="true"
+                    className="text-[var(--ui-muted)] group-hover:text-[var(--ui-accent)]"
+                  >
+                    →
+                  </span>
                 </div>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-      <div className="space-y-2 border-t border-[var(--ui-line)] pt-4 text-xs text-[var(--ui-muted)]">
-        <p>
-          条件を満たしたタスクは自動的に進行可能として表示します。完了・失敗したタスクは件数に含みません。
-        </p>
-        <p>
-          写真 © Battlestate Games ·{' '}
-          <a
-            className="underline"
-            href="https://github.com/RatScanner/RatScannerData/blob/1bfbdafd70400bb7ead707e55ff75d7689399b4b/THIRD_PARTY_NOTICES.md"
-            target="_blank"
-            rel="noreferrer"
-          >
-            素材の出典
-          </a>
-        </p>
-      </div>
-    </div>
+                <p className="flex items-baseline justify-between gap-2 text-xs text-[var(--ui-muted)] sm:text-sm">
+                  <span>進行可能なタスク</span>
+                  <span className="text-base text-[var(--ui-text)] tabular-nums">
+                    {count}
+                    <span className="ml-1 text-xs text-[var(--ui-muted)]">件</span>
+                  </span>
+                </p>
+              </div>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
