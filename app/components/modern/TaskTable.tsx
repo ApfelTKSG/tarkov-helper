@@ -1,5 +1,5 @@
 'use client';
-import { Fragment, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { GameTask } from '@/src/domain/game';
 import { useGame } from '@/app/context/GameContext';
@@ -10,6 +10,7 @@ import {
 } from '@/src/domain/trader-dashboard';
 import { taskSummary } from '@/src/domain/task-row';
 import { taskMapIds } from '@/src/domain/maps';
+import { matchesPrestige } from '@/src/domain/prestige';
 import {
   lockedGroups,
   taskLock,
@@ -49,6 +50,15 @@ export default function TaskTable({
     key: 'map' | 'reputation';
     direction: 1 | -1;
   } | null>(null);
+  const tasksWithSuccessors = useMemo(
+    () =>
+      new Set(
+        snapshot?.tasks
+          .filter((task) => matchesPrestige(task, profile.prestige))
+          .flatMap((task) => task.taskRequirements.map((requirement) => requirement.task)),
+      ),
+    [snapshot?.tasks, profile.prestige],
+  );
   if (!snapshot) return null;
   const disabled = !ready || !!storageError;
   const toggleSort = (key: 'map' | 'reputation') =>
@@ -193,6 +203,11 @@ export default function TaskTable({
                 >
                   {task.name}
                 </button>
+                {tasksWithSuccessors.has(task.id) && (
+                  <span className="ml-2 inline-block text-[11px] whitespace-nowrap text-[var(--ui-muted)]">
+                    後続あり
+                  </span>
+                )}
                 {task.id === COLLECTOR_ID && (
                   <span className="ui-badge ml-2 text-amber-300">Kappa</span>
                 )}
