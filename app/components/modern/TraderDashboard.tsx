@@ -87,9 +87,9 @@ export default function TraderDashboard({
   const pmcHint =
     pmcGap === undefined ? 'PMCレベル未入力' : pmcGap > 0 ? `PMC あと${pmcGap}レベル` : '';
   const milestones = unlockMilestones(tasks, profile, evaluate);
-  const hasAvailable = (ids: string[]) => available.some((task) => ids.includes(task.id));
-  const nextUnlock =
-    milestones.find((milestone) => hasAvailable(milestone.taskIds)) ?? milestones[0];
+  const nextUnlock = milestones.find((milestone) =>
+    available.some((task) => milestone.taskIds.includes(task.id)),
+  );
   const focusIds = linkedTask ? [linkedTask.id] : null;
   const cohortLabel = nextUnlock ? countCohortLabel(nextUnlock.taskIds, snapshot.tasks) : '';
   const needle = query.normalize('NFKC').trim().toLocaleLowerCase();
@@ -228,7 +228,6 @@ export default function TraderDashboard({
                 <button
                   type="button"
                   className={goalAction}
-                  disabled={!hasAvailable(nextUnlock.taskIds)}
                   aria-pressed={highlight?.key === nextUnlock.key}
                   aria-label={`ここから${nextUnlock.remaining}件の候補を強調`}
                   title={`${nextUnlock.targets.map(({ task }) => task.name).join(' / ')} の完了数条件。対象の${cohortLabel}を10秒間強調します。他の解放条件が残る場合があります。`}
