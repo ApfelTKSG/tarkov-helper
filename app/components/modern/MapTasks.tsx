@@ -54,7 +54,10 @@ export default function MapTasks() {
     ),
     ...storyMapRows(profile, snapshot).filter((task) => task.objectives[0].maps?.includes(map)),
   ];
-  const tasks = mapTasks.filter((task) => matchesTask(task, query, snapshot));
+  const favoriteIds = new Set(profile.favorites);
+  const tasks = mapTasks
+    .filter((task) => matchesTask(task, query, snapshot))
+    .sort((a, b) => Number(favoriteIds.has(b.id)) - Number(favoriteIds.has(a.id)));
   const selectionKey = `${profile.id}:${map}`;
   const selectedIds = (mapSelections[selectionKey] ?? []).filter((id) =>
     mapTasks.some((task) => task.id === id),
