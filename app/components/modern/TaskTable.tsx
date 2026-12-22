@@ -124,9 +124,7 @@ export default function TaskTable({
     const summary = taskSummary(task);
 
     const variant = taskVariantLabel(task, snapshot.tasks);
-    const mapNames = taskMapIds(task)
-      .map((id) => snapshot.maps.find((map) => map.id === id)?.name ?? id)
-      .join(' / ');
+    const mapIds = taskMapIds(task);
 
     const metadata = [variant, lock?.hint].filter(Boolean).join(' · ');
     return (
@@ -219,10 +217,27 @@ export default function TaskTable({
               </div>
             </div>
           </td>
-          <td className="px-3 py-2.5 text-[13px] text-slate-400">
-            <p className="line-clamp-2" title={mapNames}>
-              {mapNames || '—'}
-            </p>
+          <td className="px-3 py-2.5 text-[13px] break-words text-slate-400">
+            {mapIds.length === 0
+              ? '—'
+              : mapIds.map((id, index) => {
+                  const map = snapshot.maps.find((entry) => entry.id === id);
+                  return (
+                    <Fragment key={id}>
+                      {index > 0 && ' / '}
+                      {map ? (
+                        <Link
+                          href={`/maps?map=${encodeURIComponent(id)}`}
+                          className="underline decoration-slate-500 underline-offset-2 hover:text-[var(--ui-accent)]"
+                        >
+                          {map.name}
+                        </Link>
+                      ) : (
+                        id
+                      )}
+                    </Fragment>
+                  );
+                })}
           </td>
           <td className="px-3 py-2.5">
             <p className="truncate text-[13px] text-slate-400" title={summary}>
