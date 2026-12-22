@@ -20,10 +20,24 @@ export interface MapExitPin {
 
 const clampToImage = (percent: number) => Math.min(100, Math.max(0, percent));
 
-// The coordinate catalog still includes both retired Customs RUAF Roadblock entries.
-const retiredCustomsExitIds = new Set([
+// The coordinate catalog retains retired exits and an old alias for Entrance to Catacombs.
+const excludedExitIds = new Set([
+  // Customs: RUAF Roadblock
   'aa56e9228b8452533873eeffa11b587007f49429', // PMC
   'ad8fc418508df45199927afc5ea8c981337ecd64', // SCAV
+  // Shoreline: Rock Passage and Ruined House Fence
+  // https://leprestore.com/guides/eft/tarkov-shoreline-map/
+  // https://wikiwiki.jp/eft/SHORELINE
+  'fd880bdc668a7a177b5f2eedde4b40a9661e68b1',
+  '1c7d8b060c38232059ce879b560a5979d12d7239',
+  // Interchange: Hole in the Fence
+  // https://wikiwiki.jp/eft/INTERCHANGE#p8fa75cb
+  '9aa4d38482dc1996ba1f191e2f897e193e05f982',
+  // Streets: Scav Checkpoint and Basement Entrance
+  // https://primagames.com/tips/all-transit-locations-in-escape-from-tarkov
+  // https://wikiwiki.jp/eft/STREETS%20OF%20TARKOV
+  'f44cf9cd1192e55035944c19fb2745c9c8c58692',
+  '238a87ecf9488888592df0fc488eb2ccd607d68f',
 ]);
 
 export function mapLocations(mapId: string, context?: MapLocationContext): Required<MapLocations> {
@@ -44,10 +58,7 @@ export function mapExitPins(
   if (!map) return [];
   const layer = map.layers?.find((entry) => entry.id === (layerId ?? map.defaultLayer));
   const { extracts, transits } = mapLocations(mapId, context);
-  const visibleExtracts =
-    mapId === '56f40101d2720b2a4d8b45d6'
-      ? extracts.filter((point) => !retiredCustomsExitIds.has(point.id))
-      : extracts;
+  const visibleExtracts = extracts.filter((point) => !excludedExitIds.has(point.id));
   const project = (id: string, kind: ExitKind, name: string, position?: WorldPosition) => {
     if (!position) return [];
     const point = projectMapPosition(position, map, true);

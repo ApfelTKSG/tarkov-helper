@@ -4,9 +4,11 @@ import { readFileSync } from 'node:fs';
 import { taskPins, taskAreas } from '../src/domain/task-pins.ts';
 import { objectiveMapLocations } from '../src/domain/objective-map-locations.ts';
 import { exitPinVisible, mapExitPins, mapLocations } from '../src/domain/map-exits.ts';
+import { mapExitConditions } from '../src/domain/map-exit-conditions.ts';
 
 const customs = '56f40101d2720b2a4d8b45d6';
 const shoreline = '5704e554d2720bac5b8b456e';
+const woods = '5704e3c2d2720bac5b8b4567';
 const manifest = JSON.parse(
   readFileSync(new URL('../public/game-data/manifest.json', import.meta.url)),
 );
@@ -58,7 +60,6 @@ test('Customs omits the retired RUAF Roadblock pins without hiding the Woods exi
     mapExitPins(customs, undefined, snapshot).some((pin) => pin.name === 'RUAF Roadblock'),
     false,
   );
-  const woods = '5704e3c2d2720bac5b8b4567';
   assert.ok(mapExitPins(woods, undefined, snapshot).some((pin) => pin.name === 'RUAF Roadblock'));
 });
 
@@ -71,8 +72,9 @@ test('exit conditions distinguish additional requirements, confirmed open exits 
   assert.ok(conditions('pmc', 'Old Gas Station')?.includes('不確定脱出'));
   assert.deepEqual(conditions('scav', 'Old Gas Station'), []);
   assert.deepEqual(conditions('pmc', 'Crossroads'), []);
-  assert.ok(pins.some((pin) => pin.kind === 'pmc' && pin.name === 'Railroad to Reserve'));
-  assert.equal(conditions('pmc', 'Railroad to Reserve'), undefined);
+  assert.deepEqual(conditions('pmc', 'Railroad to Reserve'), []);
+  assert.deepEqual(conditions('scav', 'Railroad to Reserve'), []);
+  assert.equal(mapExitConditions(customs, 'Unregistered exit', 'pmc'), undefined);
   assert.deepEqual(conditions('pmc', "Smugglers' Boat"), [
     '隠し脱出',
     'コードワード「Voron」のメモを渡す',
@@ -84,7 +86,6 @@ test('exit conditions distinguish additional requirements, confirmed open exits 
 });
 
 test('hidden exits and conditional shared exits keep their requirements outside Customs', () => {
-  const woods = '5704e3c2d2720bac5b8b4567';
   const reserve = '5704e5fad2720bc05b8b4567';
   assert.ok(
     mapExitPins(woods, undefined, snapshot)
@@ -96,6 +97,29 @@ test('hidden exits and conditional shared exits keep their requirements outside 
       ?.conditions,
     ['バックパックを外す'],
   );
+});
+
+test('verified Woods exits distinguish the SCAV roadblock from the conditional PMC gate', () => {
+  const pins = mapExitPins(woods, undefined, snapshot);
+  const conditions = (kind, name) =>
+    pins.find((pin) => pin.kind === kind && pin.name === name)?.conditions;
+  assert.deepEqual(conditions('scav', 'Outskirts'), []);
+  assert.deepEqual(conditions('scav', 'RUAF Roadblock'), []);
+  assert.deepEqual(conditions('pmc', 'RUAF Gate'), ['不確定脱出', '現地で緑の煙が出ているとき']);
+});
+
+test('the extract overlay omits retired exits and keeps the current name for Entrance to Catacombs', () => {
+  const excluded = [
+    [shoreline, ['Rock Passage', 'Ruined House Fence']],
+    ['5714dbc024597771384a510d', ['Hole in the Fence']],
+    ['5714dc692459777137212e12', ['Basement Entrance', 'Scav Checkpoint']],
+  ];
+  for (const [mapId, names] of excluded) {
+    const pins = mapExitPins(mapId, undefined, snapshot);
+    for (const name of names) assert.ok(!pins.some((pin) => pin.name === name), name);
+  }
+  const streets = mapExitPins('5714dc692459777137212e12', undefined, snapshot);
+  assert.deepEqual(streets.find((pin) => pin.name === 'Entrance to Catacombs')?.conditions, []);
 });
 
 test('Capturing Outposts displays the supplied polygon once per map, rather than a guessed bounding box', () => {
