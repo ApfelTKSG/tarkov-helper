@@ -18,23 +18,33 @@ export function traderTaskLines(allTasks: GameTask[], trader: string) {
 /** Whole prerequisite-connected lines that contain at least one cross-trader link. */
 export function interactingTaskIds(tasks: GameTask[]): Set<string> {
   const byId = new Map(tasks.map((task) => [task.id, task]));
-  const neighbours = new Map<string, Set<string>>();
-  const pending: string[] = [];
-  for (const task of tasks) {
+  const seeds: string[] = [];
+  for (const task of tasks)
     for (const req of task.taskRequirements) {
       const previous = byId.get(req.task);
-      if (!previous) continue;
+      if (previous && previous.trader !== task.trader) seeds.push(previous.id, task.id);
+    }
+  return connectedTaskIds(tasks, seeds);
+}
+
+/** Whole prerequisite-connected graphs containing any of the supplied tasks. */
+export function connectedTaskIds(tasks: GameTask[], taskIds: Iterable<string>): Set<string> {
+  const knownIds = new Set(tasks.map((task) => task.id));
+  const neighbours = new Map<string, Set<string>>();
+  for (const task of tasks) {
+    for (const req of task.taskRequirements) {
+      if (!knownIds.has(req.task)) continue;
       for (const [from, to] of [
-        [task.id, previous.id],
-        [previous.id, task.id],
+        [task.id, req.task],
+        [req.task, task.id],
       ]) {
         const adjacent = neighbours.get(from) ?? new Set<string>();
         adjacent.add(to);
         neighbours.set(from, adjacent);
       }
-      if (previous.trader !== task.trader) pending.push(previous.id, task.id);
     }
   }
+  const pending = [...taskIds].filter((id) => knownIds.has(id));
   const ids = new Set<string>();
   while (pending.length) {
     const id = pending.pop()!;

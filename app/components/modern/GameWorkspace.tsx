@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useGame } from '@/app/context/GameContext';
 import type { GameTask } from '@/src/domain/game';
-import { interactingTaskIds, matchesTask } from '@/src/domain/task-view';
+import { connectedTaskIds, interactingTaskIds, matchesTask } from '@/src/domain/task-view';
 import { matchesPrestige, newBeginningStage, prestigeCoverage } from '@/src/domain/prestige';
 import TaskDialog from './TaskDialog';
 import { toggleTaskCompletion } from '@/src/domain/task-reputation';
@@ -81,16 +81,25 @@ export default function GameWorkspace({
         (!(section === 'items' || section === 'collector') ||
           task.objectives.some((o) => o.type === 'giveItem' && o.foundInRaid)),
     ) ?? [];
-  const tasks = scoped.filter(
+  const matched = scoped.filter((task) => matchesTask(task, query, snapshot!));
+  const graphSearchIds =
+    crossTraderGraph && query.trim()
+      ? connectedTaskIds(
+          scoped,
+          matched.map((task) => task.id),
+        )
+      : null;
+  const tasks = (
+    graphSearchIds ? scoped.filter((task) => graphSearchIds.has(task.id)) : matched
+  ).filter(
     (task) =>
-      matchesTask(task, query, snapshot!) &&
-      (filter === 'all' ||
-        (filter === 'favorites' &&
-          profile.tasks[task.id] !== 'complete' &&
-          profile.favorites.includes(task.id)) ||
-        (filter === 'active' &&
-          !['complete', 'failed'].includes(profile.tasks[task.id] ?? 'unstarted') &&
-          (profile.tasks[task.id] === 'active' || availability(task).state === 'eligible'))),
+      filter === 'all' ||
+      (filter === 'favorites' &&
+        profile.tasks[task.id] !== 'complete' &&
+        profile.favorites.includes(task.id)) ||
+      (filter === 'active' &&
+        !['complete', 'failed'].includes(profile.tasks[task.id] ?? 'unstarted') &&
+        (profile.tasks[task.id] === 'active' || availability(task).state === 'eligible')),
   );
   const completed = scoped.filter((task) => profile.tasks[task.id] === 'complete').length;
   const currentSelected = selected
@@ -242,7 +251,7 @@ export default function GameWorkspace({
                   <details className="text-sm text-slate-400">
                     <summary className="cursor-pointer">表示の説明</summary>
                     <p className="mt-2">
-                      他トレーダーと前提・後続でつながるラインを表示します。半透明のタスクはクリックで完了できません。条件予測とゲーム内の記録は別に保持し、同名タスクもIDで区別します。
+                      他トレーダーと前提・後続でつながるラインを表示します。検索時は一致したタスクにつながるグラフ全体を残します。表示対象の絞り込みは引き続き適用されます。半透明のタスクはクリックで完了できません。条件予測とゲーム内の記録は別に保持し、同名タスクもIDで区別します。
                     </p>
                     <p className="mt-2">
                       灰色半透明：受けられない · 黄色縁半透明：条件未確認 · 灰色：受注中 ·
