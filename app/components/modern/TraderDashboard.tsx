@@ -19,6 +19,7 @@ import { traderNameToSlug } from '@/app/lib/traderSlug';
 import { matchesPrestige } from '@/src/domain/prestige';
 import Toast from './Toast';
 import TaskTable from './TaskTable';
+import TaskSearchToolbar from './TaskSearchToolbar';
 import TaskDialog from './TaskDialog';
 import ApiImage from './ApiImage';
 import { useTaskDialogNavigation } from './useTaskDialogNavigation';
@@ -248,54 +249,39 @@ export default function TraderDashboard({
         )}
       </section>
       <section aria-label="タスク一覧" className="ui-card flex min-w-0 flex-1 flex-col lg:min-h-0">
-        <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-[var(--ui-line)] p-3 sm:px-4">
-          <div className="flex min-w-0 flex-[1_1_100%] flex-wrap items-center gap-2">
-            <input
-              type="search"
-              aria-label="タスク・アイテム検索"
-              className={`${control} min-h-10 min-w-0 flex-[1_1_14rem] rounded-lg`}
-              placeholder="タスク・アイテム・マップを検索"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-            <div
-              role="group"
-              aria-label="タスクの表示範囲"
-              className="flex max-w-full flex-wrap gap-1 rounded-lg bg-[var(--ui-canvas)] p-1"
-            >
-              {taskFilters.map(([id, label]) => (
+        <TaskSearchToolbar
+          query={query}
+          onQueryChange={setQuery}
+          filters={taskFilters.map(([value, label]) => ({
+            value,
+            label,
+            count: byFilter[value].length,
+          }))}
+          activeFilter={focusIds ? undefined : filter}
+          onFilterChange={(value) => {
+            onClearLinked();
+            setFilter(value);
+            setHighlight(null);
+          }}
+          footer={
+            <>
+              {focusIds && (
                 <button
-                  key={id}
                   type="button"
-                  aria-pressed={!focusIds && filter === id}
-                  className="flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs text-[var(--ui-muted)] hover:text-[var(--ui-text)] aria-pressed:bg-[var(--ui-raised)] aria-pressed:text-[var(--ui-accent)] sm:px-3"
+                  className="text-xs text-sky-300 hover:underline"
                   onClick={() => {
                     onClearLinked();
-                    setFilter(id);
-                    setHighlight(null);
                   }}
                 >
-                  {label}
-                  <span className="tabular-nums">{byFilter[id].length}</span>
+                  絞り込み解除 ×
                 </button>
-              ))}
-            </div>
-          </div>
-          {focusIds && (
-            <button
-              type="button"
-              className="text-xs text-sky-300 hover:underline"
-              onClick={() => {
-                onClearLinked();
-              }}
-            >
-              絞り込み解除 ×
-            </button>
-          )}
-          <span role="status" className="sr-only">
-            {highlight && `${highlight.label} · 10秒間強調`}
-          </span>
-        </div>
+              )}
+              <span role="status" className="sr-only">
+                {highlight && `${highlight.label} · 10秒間強調`}
+              </span>
+            </>
+          }
+        />
         <TaskTable
           tasks={visibleTasks}
           reputationTrader={trader.id}
@@ -314,7 +300,6 @@ export default function TraderDashboard({
           key={detailTask.id}
           task={detailTask}
           navigation={dialogNavigation}
-          sidePanel
           onAccepted={(acceptedTask) => {
             onClearLinked();
             setFilter('available');

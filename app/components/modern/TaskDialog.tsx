@@ -12,7 +12,6 @@ import type { TaskDialogNavigation } from './useTaskDialogNavigation';
 interface TaskDialogProps {
   task: GameTask;
   navigation: TaskDialogNavigation;
-  sidePanel?: boolean;
   onAccepted?: (task: GameTask) => void;
   onClose: () => void;
 }
@@ -21,13 +20,7 @@ export default function TaskDialog(props: TaskDialogProps) {
   return <TaskDialogContent key={props.task.id} {...props} />;
 }
 
-function TaskDialogContent({
-  task,
-  navigation,
-  sidePanel = false,
-  onAccepted,
-  onClose,
-}: TaskDialogProps) {
+function TaskDialogContent({ task, navigation, onAccepted, onClose }: TaskDialogProps) {
   const { snapshot, profile } = useGame();
   const detailId = navigation.view?.detailId ?? task.id;
   const graphRootId = navigation.view?.graphRootId ?? task.id;
@@ -59,9 +52,7 @@ function TaskDialogContent({
       className={
         graphOpen
           ? 'fixed inset-0 m-0 flex h-dvh max-h-none w-screen max-w-none flex-col overflow-hidden border border-[var(--ui-line)] bg-[var(--ui-canvas)] p-3 text-[var(--ui-text)] shadow-2xl backdrop:bg-black/60 sm:p-4'
-          : sidePanel
-            ? 'fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(100vw,38rem)] max-w-none overflow-y-auto overscroll-contain border-l border-[var(--ui-line)] bg-[var(--ui-canvas)] px-4 pb-4 text-[var(--ui-text)] shadow-2xl backdrop:bg-black/60 sm:px-6'
-            : 'fixed inset-0 m-auto max-h-[85dvh] w-[min(900px,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-slate-600 bg-slate-900 p-4 text-slate-100 shadow-2xl backdrop:bg-black/70'
+          : 'fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(100vw,38rem)] max-w-none overflow-y-auto overscroll-contain border-l border-[var(--ui-line)] bg-[var(--ui-canvas)] px-4 pb-4 text-[var(--ui-text)] shadow-2xl backdrop:bg-black/60 sm:px-6'
       }
       onCancel={(event) => {
         event.preventDefault();
@@ -80,9 +71,7 @@ function TaskDialogContent({
         }
       }}
     >
-      <div
-        className={`mb-3 flex shrink-0 items-center justify-between gap-3 ${sidePanel ? 'sticky top-0 z-10 border-b border-[var(--ui-line)] bg-[var(--ui-canvas)] py-3' : ''}`}
-      >
+      <div className="sticky top-0 z-10 mb-3 flex shrink-0 items-center justify-between gap-3 border-b border-[var(--ui-line)] bg-[var(--ui-canvas)] py-3">
         <h2 className="shrink-0 font-semibold">タスク詳細</h2>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <button
@@ -143,7 +132,7 @@ function TaskDialogContent({
             key={currentTask.id}
             task={currentTask}
             onAccepted={graphOpen ? undefined : () => onAccepted?.(currentTask)}
-            assumeUnknownAvailable={sidePanel}
+            assumeUnknownAvailable
           />
         </section>
         {graphOpen && (

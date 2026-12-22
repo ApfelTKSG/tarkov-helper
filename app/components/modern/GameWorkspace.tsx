@@ -6,9 +6,8 @@ import type { GameTask } from '@/src/domain/game';
 import { connectedTaskIds, interactingTaskIds, matchesTask } from '@/src/domain/task-view';
 import { matchesPrestige, newBeginningStage, prestigeCoverage } from '@/src/domain/prestige';
 import TaskDialog from './TaskDialog';
-import { toggleTaskCompletion } from '@/src/domain/task-reputation';
-import { canToggleTaskCompletion } from '@/src/domain/task-presentation';
 import TaskGraph from './TaskGraph';
+import TaskSearchToolbar from './TaskSearchToolbar';
 import HideoutView from './HideoutView';
 import FirDashboard from './FirDashboard';
 import CollectorBadge, { COLLECTOR_ID } from './CollectorBadge';
@@ -93,19 +92,17 @@ export default function GameWorkspace({
           matched.map((task) => task.id),
         )
       : null;
+  const matchesFilter = (task: GameTask, value: 'all' | 'active' | 'favorites') =>
+    value === 'all' ||
+    (value === 'favorites' &&
+      profile.tasks[task.id] !== 'complete' &&
+      profile.favorites.includes(task.id)) ||
+    (value === 'active' &&
+      !['complete', 'failed'].includes(profile.tasks[task.id] ?? 'unstarted') &&
+      (profile.tasks[task.id] === 'active' || availability(task).state === 'eligible'));
   const tasks = (
     graphSearchIds ? scoped.filter((task) => graphSearchIds.has(task.id)) : matched
-  ).filter(
-    (task) =>
-      filter === 'all' ||
-      (filter === 'favorites' &&
-        profile.tasks[task.id] !== 'complete' &&
-        profile.favorites.includes(task.id)) ||
-      (filter === 'active' &&
-        !['complete', 'failed'].includes(profile.tasks[task.id] ?? 'unstarted') &&
-        (profile.tasks[task.id] === 'active' || availability(task).state === 'eligible')),
-  );
-  const completed = scoped.filter((task) => profile.tasks[task.id] === 'complete').length;
+  ).filter((task) => matchesFilter(task, filter));
   const currentSelected = snapshot?.tasks.find(
     (task) => task.id === (trader ? selected?.id : dialogNavigation.view?.taskId),
   );
@@ -126,29 +123,13 @@ export default function GameWorkspace({
             : tablePage
               ? 'flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-3 py-3 sm:px-5'
               : graphView
-                ? 'flex min-h-0 flex-1 flex-col gap-3 px-3 py-3 sm:px-5 [&>*]:shrink-0'
+                ? 'flex min-h-0 flex-1 flex-col gap-3 px-3 py-3 sm:px-5'
                 : 'mx-auto max-w-7xl space-y-5 px-4 py-6'
         }
       >
-        {!tablePage && section !== 'home' && (
+        {!tablePage && section !== 'home' && section !== 'tasks' && (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-bold">{title}</h1>
-            {snapshot &&
-              !traderDashboard &&
-              !section.startsWith('hideout') &&
-              section !== 'settings' &&
-              section !== 'story' && (
-                <p className="text-sm text-slate-300">
-                  完了 {completed} / {scoped.length} · 受注中{' '}
-                  {
-                    scoped.filter(
-                      (t) =>
-                        !['complete', 'failed'].includes(profile.tasks[t.id] ?? 'unstarted') &&
-                        (profile.tasks[t.id] === 'active' || availability(t).state === 'eligible'),
-                    ).length
-                  }
-                </p>
-              )}
           </div>
         )}
         {error && (
@@ -192,141 +173,136 @@ export default function GameWorkspace({
               />
             </>
           ) : (
-            <>
-              <div className="flex flex-wrap items-center gap-3">
-                <input
-                  aria-label="タスク・アイテム検索"
-                  className={`${control} min-w-52 flex-1`}
-                  placeholder="タスク名・アイテム名・IDを日英で検索"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-                <select
-                  aria-label="表示対象"
+            <section
+              aria-label="タスクライン"
+              className="ui-card flex min-h-0 min-w-0 flex-1 flex-col"
+            >
+              <h1 className="sr-only">{title}</h1>
+              <TaskSearchToolbar
+                query={query}
+                onQueryChange={setQuery}
+                placeholder="タスク名・アイテム名・IDを日英で検索"
+                filters={(
+                  [
+                    ['all', 'すべて'],
+                    ['active', '受注中'],
+                    ['favorites', 'お気に入り'],
+                  ] as const
+                ).map(([value, label]) => ({
+                  value,
+                  label,
+                  count: scoped.filter((task) => matchesFilter(task, value)).length,
+                }))}
+                activeFilter={filter}
+                disabled={!ready || !!storageError}
+                onFilterChange={(value) => edit((p) => ({ ...p, taskFilter: value }))}
+              >
+                <button
                   className={control}
-                  value={filter}
-                  disabled={!ready || !!storageError}
-                  onChange={(e) =>
-                    edit((p) => ({
-                      ...p,
-                      taskFilter: e.target.value as 'all' | 'active' | 'favorites',
-                    }))
-                  }
+                  onClick={() => setView((v) => (v === 'graph' ? 'list' : 'graph'))}
                 >
-                  <option value="all">すべて</option>
-                  <option value="active">受注中</option>
-                  <option value="favorites">お気に入り</option>
-                </select>
-                {section === 'tasks' && (
-                  <button
-                    className={control}
-                    onClick={() => setView((v) => (v === 'graph' ? 'list' : 'graph'))}
-                  >
-                    {view === 'graph' ? '一覧に切り替え' : 'グラフに切り替え'}
+                  {view === 'graph' ? '一覧に切り替え' : 'グラフに切り替え'}
+                </button>
+              </TaskSearchToolbar>
+              <div className="flex min-h-0 flex-1 flex-col gap-3 p-3 sm:p-4">
+                {crossTraderGraph && !!tasks.length && (
+                  <>
+                    <TaskGraph
+                      tasks={tasks}
+                      layout="depth"
+                      interaction="select"
+                      revealMatches={!!query.trim()}
+                      selectedId={currentSelected?.id}
+                      onSelect={(task) => openTask(task.id)}
+                    />
+                    <p className="text-xs text-slate-400">
+                      クリック：タスク詳細　／　ドラッグ：移動　／　ホイール：拡大縮小
+                    </p>
+                    <details className="text-sm text-slate-400">
+                      <summary className="cursor-pointer">表示の説明</summary>
+                      {profile.prestige === undefined ? (
+                        <p className="text-sm text-amber-300">
+                          現在のプレステージを入力すると、その段階のNew
+                          Beginningを表示します。FiR必要数には入力後に反映します。
+                        </p>
+                      ) : (
+                        !prestigeCoverage(snapshot, profile.prestige) && (
+                          <p className="text-sm text-amber-300">
+                            このモードのプレステージ {profile.prestige + 1} 向けNew
+                            Beginningはデータ未収録です。FiR必要数には含めていません。
+                          </p>
+                        )
+                      )}
+
+                      <p className="mt-2">
+                        他トレーダーと前提・後続でつながるラインを表示します。検索時は一致したタスクにつながるグラフ全体を残します。表示対象の絞り込みは引き続き適用されます。タスクをクリックすると詳細を表示します。条件予測とゲーム内の記録は別に保持し、同名タスクもIDで区別します。
+                      </p>
+                      <p className="mt-2">
+                        灰色半透明：受けられない · 黄色縁半透明：条件未確認 · 灰色：受注中 ·
+                        緑色：完了 ·
+                        赤色：失敗。受注条件を満たしたタスクは受注中として表示します。★と金色の枠はお気に入りです。
+                      </p>
+                      <p className="mt-2">
+                        前提なしが深さ1、前提の最大深さ＋1が次の列です。複数トレーダーの前提も含めて計算し、同じ深さのタスクを縦に並べます。検索・絞り込みでも元の深さを保持します。右下はLL、左上は必要レベル、右上は報酬です。
+                      </p>
+                    </details>
+                  </>
+                )}
+                {currentSelected && (
+                  <TaskDialog
+                    task={currentSelected}
+                    navigation={dialogNavigation}
+                    onClose={dialogNavigation.closeTask}
+                  />
+                )}
+                {section === 'tasks' && view === 'list' && (
+                  <div className="space-y-3">
+                    {tasks.slice(0, limit).map((task) => (
+                      <div
+                        key={task.id}
+                        className={`flex items-center gap-3 rounded border bg-slate-800 p-3 ${task.id === COLLECTOR_ID || (profile.tasks[task.id] !== 'complete' && profile.favorites.includes(task.id)) ? 'border-amber-400/70 ring-1 ring-amber-400/30' : 'border-slate-700'}`}
+                      >
+                        <button
+                          className={`flex-1 text-left ${profile.tasks[task.id] === 'complete' ? 'text-emerald-300' : ''}`}
+                          disabled={!ready || !!storageError}
+                          onClick={() => openTask(task.id)}
+                        >
+                          {profile.tasks[task.id] === 'complete' ? '✓ ' : ''}
+                          {profile.tasks[task.id] !== 'complete' &&
+                            profile.favorites.includes(task.id) && (
+                              <span className="mr-1 text-amber-300">★</span>
+                            )}
+                          {task.name}
+                          {taskVariantLabel(task, snapshot.tasks) && (
+                            <span className="ml-2 text-xs font-normal text-sky-200">
+                              {taskVariantLabel(task, snapshot.tasks)}
+                            </span>
+                          )}
+                          {task.id === COLLECTOR_ID && (
+                            <span className="ml-2">
+                              <CollectorBadge />
+                            </span>
+                          )}
+                        </button>
+                        <button className={control} onClick={() => openTask(task.id)}>
+                          詳細
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {section === 'tasks' && view === 'list' && tasks.length > limit && (
+                  <button className={control} onClick={() => setLimit((value) => value + 40)}>
+                    さらに40件表示 ({tasks.length - limit}件)
                   </button>
                 )}
-                <span className="text-xs text-slate-400">{tasks.length}件</span>
+                {!tasks.length && (
+                  <p className="text-slate-400">
+                    このモード・絞り込みに該当するタスクはありません。
+                  </p>
+                )}
               </div>
-              {profile.prestige === undefined ? (
-                <p className="text-sm text-amber-300">
-                  現在のプレステージを入力すると、その段階のNew
-                  Beginningを表示します。FiR必要数には入力後に反映します。
-                </p>
-              ) : (
-                !prestigeCoverage(snapshot, profile.prestige) && (
-                  <p className="text-sm text-amber-300">
-                    このモードのプレステージ {profile.prestige + 1} 向けNew
-                    Beginningはデータ未収録です。FiR必要数には含めていません。
-                  </p>
-                )
-              )}
-              {crossTraderGraph && !!tasks.length && (
-                <>
-                  <TaskGraph
-                    tasks={tasks}
-                    layout="depth"
-                    revealMatches={!!query.trim()}
-                    selectedId={currentSelected?.id}
-                    onSelect={(task) => openTask(task.id)}
-                  />
-                  <p className="text-xs text-slate-400">
-                    クリック：完了・取り消し　／　Shift＋クリック・右クリック：詳細
-                  </p>
-                  <details className="text-sm text-slate-400">
-                    <summary className="cursor-pointer">表示の説明</summary>
-                    <p className="mt-2">
-                      他トレーダーと前提・後続でつながるラインを表示します。検索時は一致したタスクにつながるグラフ全体を残します。表示対象の絞り込みは引き続き適用されます。半透明のタスクはクリックで完了できません。条件予測とゲーム内の記録は別に保持し、同名タスクもIDで区別します。
-                    </p>
-                    <p className="mt-2">
-                      灰色半透明：受けられない · 黄色縁半透明：条件未確認 · 灰色：受注中 ·
-                      緑色：完了 ·
-                      赤色：失敗。受注条件を満たしたタスクは受注中として表示します。★と金色の枠はお気に入りです。
-                    </p>
-                    <p className="mt-2">
-                      前提なしが深さ1、前提の最大深さ＋1が次の列です。複数トレーダーの前提も含めて計算し、同じ深さのタスクを縦に並べます。検索・絞り込みでも元の深さを保持します。右下はLL、左上は必要レベル、右上は報酬です。
-                    </p>
-                  </details>
-                </>
-              )}
-              {currentSelected && (
-                <TaskDialog
-                  task={currentSelected}
-                  navigation={dialogNavigation}
-                  onClose={dialogNavigation.closeTask}
-                />
-              )}
-              {section === 'tasks' && view === 'list' && (
-                <div className="space-y-3">
-                  {tasks.slice(0, limit).map((task) => (
-                    <div
-                      key={task.id}
-                      className={`flex items-center gap-3 rounded border bg-slate-800 p-3 ${task.id === COLLECTOR_ID || (profile.tasks[task.id] !== 'complete' && profile.favorites.includes(task.id)) ? 'border-amber-400/70 ring-1 ring-amber-400/30' : 'border-slate-700'}`}
-                    >
-                      <button
-                        className={`flex-1 text-left ${profile.tasks[task.id] === 'complete' ? 'text-emerald-300' : ''}`}
-                        disabled={!ready || !!storageError}
-                        onClick={(event) =>
-                          event.shiftKey
-                            ? openTask(task.id)
-                            : canToggleTaskCompletion(
-                                profile.tasks[task.id] ?? 'unstarted',
-                                availability(task).state,
-                              ) && edit((p) => toggleTaskCompletion(p, task))
-                        }
-                      >
-                        {profile.tasks[task.id] === 'complete' ? '✓ ' : ''}
-                        {profile.tasks[task.id] !== 'complete' &&
-                          profile.favorites.includes(task.id) && (
-                            <span className="mr-1 text-amber-300">★</span>
-                          )}
-                        {task.name}
-                        {taskVariantLabel(task, snapshot.tasks) && (
-                          <span className="ml-2 text-xs font-normal text-sky-200">
-                            {taskVariantLabel(task, snapshot.tasks)}
-                          </span>
-                        )}
-                        {task.id === COLLECTOR_ID && (
-                          <span className="ml-2">
-                            <CollectorBadge />
-                          </span>
-                        )}
-                      </button>
-                      <button className={control} onClick={() => openTask(task.id)}>
-                        詳細
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {section === 'tasks' && view === 'list' && tasks.length > limit && (
-                <button className={control} onClick={() => setLimit((value) => value + 40)}>
-                  さらに40件表示 ({tasks.length - limit}件)
-                </button>
-              )}
-              {!tasks.length && (
-                <p className="text-slate-400">このモード・絞り込みに該当するタスクはありません。</p>
-              )}
-            </>
+            </section>
           ))}
       </main>
     </div>
