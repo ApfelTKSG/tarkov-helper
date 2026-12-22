@@ -21,6 +21,7 @@ import Toast from './Toast';
 import TaskTable from './TaskTable';
 import TaskDialog from './TaskDialog';
 import ApiImage from './ApiImage';
+import { useTaskDialogNavigation } from './useTaskDialogNavigation';
 
 const taskFilters = [
   ['all', 'すべて'],
@@ -49,7 +50,7 @@ export default function TraderDashboard({
   const { profile, snapshot, availability, edit, ready, storageError } = useGame();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<TaskFilter>('all');
-  const [detailId, setDetailId] = useState('');
+  const dialogNavigation = useTaskDialogNavigation();
   const detailTrigger = useRef<HTMLButtonElement>(null);
   const [highlight, setHighlight] = useState<{
     key: string;
@@ -79,7 +80,7 @@ export default function TraderDashboard({
     (task) => profile.tasks[task.id] !== 'complete' && profile.favorites.includes(task.id),
   );
   const byFilter = { all: tasks, available, favorite: favorites, complete: completed };
-  const detailTask = snapshot.tasks.find((task) => task.id === detailId);
+  const detailTask = snapshot.tasks.find((task) => task.id === dialogNavigation.view?.taskId);
   const goal = loyaltyGoal(trader, profile, []);
   const pmcGap = goal.playerLevelGap;
   const pmcHint =
@@ -302,7 +303,7 @@ export default function TraderDashboard({
           revealMatches={!!needle || !!focusIds || filter === 'favorite' || filter === 'complete'}
           onOpenTask={(task, trigger) => {
             detailTrigger.current = trigger;
-            setDetailId(task.id);
+            dialogNavigation.openTask(task.id);
           }}
           onComplete={markComplete}
           onSaved={notify}
@@ -312,18 +313,19 @@ export default function TraderDashboard({
         <TaskDialog
           key={detailTask.id}
           task={detailTask}
+          navigation={dialogNavigation}
           sidePanel
           onAccepted={(acceptedTask) => {
             onClearLinked();
             setFilter('available');
-            setDetailId('');
+            dialogNavigation.closeTask();
             notify(`${acceptedTask.name} を受注済みにしました`);
             requestAnimationFrame(() =>
               document.getElementById(`task-name-${acceptedTask.id}`)?.focus(),
             );
           }}
           onClose={() => {
-            setDetailId('');
+            dialogNavigation.closeTask();
             requestAnimationFrame(() => detailTrigger.current?.focus());
           }}
         />

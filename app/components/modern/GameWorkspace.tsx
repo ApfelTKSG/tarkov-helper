@@ -20,6 +20,7 @@ import ProfileControls from './ProfileControls';
 import LanguageSettings from './LanguageSettings';
 import AccessSettings from './AccessSettings';
 import StoryWorkspace from './StoryWorkspace';
+import { useTaskDialogNavigation } from './useTaskDialogNavigation';
 
 import WorkspaceHeader, { type WorkspaceSection } from './WorkspaceHeader';
 export type { WorkspaceSection } from './WorkspaceHeader';
@@ -37,6 +38,8 @@ export default function GameWorkspace({
   const filter = profile.taskFilter ?? 'all';
   const [view, setView] = useState('graph');
   const [selected, setSelected] = useState<GameTask | null>(null);
+  const dialogNavigation = useTaskDialogNavigation();
+  const { openTask } = dialogNavigation;
   const [limit, setLimit] = useState(40);
   const crossTraderGraph = !trader && section === 'tasks' && view === 'graph';
   const interactingIds = useMemo(
@@ -47,7 +50,8 @@ export default function GameWorkspace({
     let frame = 0;
     const openLinkedTask = () => {
       const task = snapshot?.tasks.find((task) => `#task-${task.id}` === window.location.hash);
-      if (task) frame = requestAnimationFrame(() => setSelected(task));
+      if (task)
+        frame = requestAnimationFrame(() => (trader ? setSelected(task) : openTask(task.id)));
     };
     openLinkedTask();
     window.addEventListener('hashchange', openLinkedTask);
@@ -55,7 +59,7 @@ export default function GameWorkspace({
       cancelAnimationFrame(frame);
       window.removeEventListener('hashchange', openLinkedTask);
     };
-  }, [snapshot]);
+  }, [snapshot, trader, openTask]);
   const title =
     section === 'story'
       ? 'ストーリータスク'
@@ -102,9 +106,9 @@ export default function GameWorkspace({
         (profile.tasks[task.id] === 'active' || availability(task).state === 'eligible')),
   );
   const completed = scoped.filter((task) => profile.tasks[task.id] === 'complete').length;
-  const currentSelected = selected
-    ? snapshot?.tasks.find((task) => task.id === selected.id)
-    : undefined;
+  const currentSelected = snapshot?.tasks.find(
+    (task) => task.id === (trader ? selected?.id : dialogNavigation.view?.taskId),
+  );
   const traderDashboard = section === 'tasks' && !!traderDefinition;
   const graphView = section === 'tasks' && !trader && view === 'graph';
   const inventoryPage = section === 'items' || section === 'collector';
@@ -243,7 +247,7 @@ export default function GameWorkspace({
                     layout="depth"
                     revealMatches={!!query.trim()}
                     selectedId={currentSelected?.id}
-                    onSelect={setSelected}
+                    onSelect={(task) => openTask(task.id)}
                   />
                   <p className="text-xs text-slate-400">
                     クリック：完了・取り消し　／　Shift＋クリック・右クリック：詳細
@@ -265,7 +269,11 @@ export default function GameWorkspace({
                 </>
               )}
               {currentSelected && (
-                <TaskDialog task={currentSelected} onClose={() => setSelected(null)} />
+                <TaskDialog
+                  task={currentSelected}
+                  navigation={dialogNavigation}
+                  onClose={dialogNavigation.closeTask}
+                />
               )}
               {section === 'tasks' && view === 'list' && (
                 <div className="space-y-3">
@@ -279,7 +287,7 @@ export default function GameWorkspace({
                         disabled={!ready || !!storageError}
                         onClick={(event) =>
                           event.shiftKey
-                            ? setSelected(task)
+                            ? openTask(task.id)
                             : canToggleTaskCompletion(
                                 profile.tasks[task.id] ?? 'unstarted',
                                 availability(task).state,
@@ -303,7 +311,7 @@ export default function GameWorkspace({
                           </span>
                         )}
                       </button>
-                      <button className={control} onClick={() => setSelected(task)}>
+                      <button className={control} onClick={() => openTask(task.id)}>
                         詳細
                       </button>
                     </div>

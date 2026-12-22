@@ -7,9 +7,11 @@ import { relatedTaskIds } from '@/src/domain/task-view';
 import { matchesPrestige } from '@/src/domain/prestige';
 import TaskPanel from './TaskPanel';
 import TaskGraph from './TaskGraph';
+import type { TaskDialogNavigation } from './useTaskDialogNavigation';
 
 interface TaskDialogProps {
   task: GameTask;
+  navigation: TaskDialogNavigation;
   sidePanel?: boolean;
   onAccepted?: (task: GameTask) => void;
   onClose: () => void;
@@ -19,18 +21,31 @@ export default function TaskDialog(props: TaskDialogProps) {
   return <TaskDialogContent key={props.task.id} {...props} />;
 }
 
-function TaskDialogContent({ task, sidePanel = false, onAccepted, onClose }: TaskDialogProps) {
+function TaskDialogContent({
+  task,
+  navigation,
+  sidePanel = false,
+  onAccepted,
+  onClose,
+}: TaskDialogProps) {
   const { snapshot, profile } = useGame();
-  const [detailId, setDetailId] = useState(task.id);
-  const [graphRootId, setGraphRootId] = useState(task.id);
-  const [graphOpen, setGraphOpen] = useState(false);
+  const detailId = navigation.view?.detailId ?? task.id;
+  const graphRootId = navigation.view?.graphRootId ?? task.id;
+  const graphOpen = !!navigation.view?.graphRootId;
   const [mobileView, setMobileView] = useState<'details' | 'graph'>('graph');
   const currentTask = snapshot?.tasks.find((entry) => entry.id === detailId) ?? task;
+  const scopedTasks = useMemo(
+    () => snapshot?.tasks.filter((entry) => matchesPrestige(entry, profile.prestige)) ?? [],
+    [snapshot?.tasks, profile.prestige],
+  );
+  const hasConnections = useMemo(
+    () => relatedTaskIds(scopedTasks, detailId).size > 1,
+    [scopedTasks, detailId],
+  );
   const graphTasks = useMemo(() => {
-    const tasks = snapshot?.tasks.filter((entry) => matchesPrestige(entry, profile.prestige)) ?? [];
-    const ids = relatedTaskIds(tasks, graphRootId);
-    return tasks.filter((entry) => ids.has(entry.id));
-  }, [snapshot?.tasks, profile.prestige, graphRootId]);
+    const ids = relatedTaskIds(scopedTasks, graphRootId);
+    return scopedTasks.filter((entry) => ids.has(entry.id));
+  }, [scopedTasks, graphRootId]);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current!;
@@ -48,7 +63,10 @@ function TaskDialogContent({ task, sidePanel = false, onAccepted, onClose }: Tas
             ? 'fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(100vw,38rem)] max-w-none overflow-y-auto overscroll-contain border-l border-[var(--ui-line)] bg-[var(--ui-canvas)] px-4 pb-4 text-[var(--ui-text)] shadow-2xl backdrop:bg-black/60 sm:px-6'
             : 'fixed inset-0 m-auto max-h-[85dvh] w-[min(900px,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-slate-600 bg-slate-900 p-4 text-slate-100 shadow-2xl backdrop:bg-black/70'
       }
-      onCancel={onClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           const bounds = event.currentTarget.getBoundingClientRect();
@@ -70,13 +88,16 @@ function TaskDialogContent({ task, sidePanel = false, onAccepted, onClose }: Tas
           <button
             type="button"
             aria-expanded={graphOpen}
-            className="ui-control text-sm"
+            disabled={!graphOpen && !hasConnections}
+            title={!graphOpen && !hasConnections ? '前提・後続タスクはありません' : undefined}
+            className="ui-control text-sm disabled:cursor-not-allowed disabled:opacity-40"
             onClick={() => {
               if (!graphOpen) {
-                setGraphRootId(currentTask.id);
                 setMobileView('graph');
+                navigation.openGraph(currentTask.id);
+              } else {
+                navigation.closeGraph();
               }
-              setGraphOpen((open) => !open);
             }}
           >
             {graphOpen ? 'グラフを閉じる' : 'タスクのつながりを見る'}
@@ -142,7 +163,7 @@ function TaskDialogContent({ task, sidePanel = false, onAccepted, onClose }: Tas
               initialFocusId={graphRootId}
               selectedId={currentTask.id}
               onSelect={(selected) => {
-                setDetailId(selected.id);
+                navigation.selectTask(selected.id);
                 setMobileView('details');
               }}
             />
