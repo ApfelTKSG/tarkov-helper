@@ -15,7 +15,7 @@ export default function MapPinPopup({
 }: {
   anchor: MapPoint & { height: number };
   size: MapSize;
-  label: string;
+  label?: string;
   details: { summary: string } & Partial<ReturnType<typeof objectivePopupDetails>>;
   taskName?: string;
   ariaLabel?: string;
@@ -64,8 +64,14 @@ export default function MapPinPopup({
         </p>
       )}
       <p className="text-sm leading-5 break-words">
-        <span className="font-semibold">{label}：</span>
-        {details.summary}
+        {label ? (
+          <>
+            <span className="font-semibold">{label}：</span>
+            {details.summary}
+          </>
+        ) : (
+          <span className="font-semibold">{details.summary}</span>
+        )}
         {details.foundInRaid && '（FiR必須）'}
       </p>
       {details.instruction && (

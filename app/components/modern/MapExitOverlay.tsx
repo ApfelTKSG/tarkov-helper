@@ -110,11 +110,10 @@ export default function MapExitOverlay({
             height: selectedGroup.height,
           }}
           size={size}
-          label={style[selected.kind].label}
           ariaLabel={`${selected.name}の地点情報`}
           details={{
             summary: selected.kind === 'transit' ? `${selected.name}へ` : selected.name,
-            instruction: locationNote(selected) || undefined,
+            instruction: selected.conditions.join(' · ') || undefined,
           }}
           onClose={() => onSelect('')}
         />

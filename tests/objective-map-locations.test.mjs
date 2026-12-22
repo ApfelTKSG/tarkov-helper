@@ -49,6 +49,20 @@ test('the exit overlay respects empty snapshot groups and skips exits without va
   assert.deepEqual(mapExitPins(customs, undefined, context), []);
 });
 
+test('exit conditions distinguish same-name faction exits and leave unknown conditions empty', () => {
+  const pins = mapExitPins(customs, undefined, snapshot);
+  const conditions = (kind, name) =>
+    pins.find((pin) => pin.kind === kind && pin.name === name)?.conditions;
+  assert.ok(conditions('pmc', 'Dorms V-Ex')?.includes('不確定脱出'));
+  assert.deepEqual(conditions('pmc', 'Railroad Passage (Flare)'), ['緑のフレア必須']);
+  assert.ok(conditions('pmc', 'Old Gas Station')?.includes('不確定脱出'));
+  assert.deepEqual(conditions('scav', 'Old Gas Station'), []);
+  assert.deepEqual(conditions('shared', 'Boiler Room Basement (Co-op)'), [
+    'PMCとプレイヤーSCAVが一緒に脱出',
+  ]);
+  assert.deepEqual(conditions('transit', 'Shoreline'), []);
+});
+
 test('Capturing Outposts displays the supplied polygon once per map, rather than a guessed bounding box', () => {
   const objectives = task('Capturing Outposts').objectives;
   assert.equal(taskAreas(objectives, customs).length, 1);

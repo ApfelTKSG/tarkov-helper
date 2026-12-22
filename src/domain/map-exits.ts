@@ -1,6 +1,7 @@
 import catalog from './map-location-catalog.json' with { type: 'json' };
 import type { GameSnapshot, MapLocations, WorldPosition } from './game';
 import { positionOnLayer, projectMapPosition, taskMaps } from './task-maps.ts';
+import { mapExitConditions } from './map-exit-conditions.ts';
 
 export type MapLocationContext = Pick<GameSnapshot, 'mode' | 'maps'>;
 export type ExitFilter = 'pmc' | 'scav' | 'transit';
@@ -14,6 +15,7 @@ export interface MapExitPin {
   top: number;
   onLayer: boolean;
   atEdge: boolean;
+  conditions: readonly string[];
 }
 
 const clampToImage = (percent: number) => Math.min(100, Math.max(0, percent));
@@ -54,6 +56,7 @@ export function mapExitPins(
         top,
         onLayer: !layer || positionOnLayer(position, layer),
         atEdge: edgeDistance > 0,
+        conditions: kind === 'transit' ? [] : mapExitConditions(mapId, name, kind),
       },
     ];
   };
