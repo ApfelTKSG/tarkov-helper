@@ -76,6 +76,7 @@ export function layoutMapPins<T extends { left: number; top: number }>(
   size: MapSize,
   pinSize: MapPinSize = 24,
   placement: 'above' | 'below' = 'above',
+  widthForPin?: (pin: T) => number,
 ) {
   const groups = pins
     .filter((pin) => {
@@ -85,8 +86,26 @@ export function layoutMapPins<T extends { left: number; top: number }>(
     })
     .map((pin) => [pin]);
   const bounds = (group: T[]) => {
-    const width = Math.min(3, group.length) * (pinSize + 2) - 2;
-    const height = Math.ceil(group.length / 3) * (pinSize + 2) - 2;
+    const gap = 2;
+    let width = Math.min(3, group.length) * (pinSize + gap) - gap;
+    let rows = Math.ceil(group.length / 3);
+    if (widthForPin) {
+      const widths = group.map(widthForPin);
+      width = Math.min(
+        size.width,
+        widths.reduce((sum, pinWidth) => sum + pinWidth + gap, -gap),
+      );
+      rows = 1;
+      let rowWidth = 0;
+      for (const pinWidth of widths) {
+        if (rowWidth && rowWidth + gap + pinWidth > width) {
+          rows++;
+          rowWidth = 0;
+        }
+        rowWidth += rowWidth ? gap + pinWidth : pinWidth;
+      }
+    }
+    const height = rows * (pinSize + gap) - gap;
     const x = Math.max(
       width / 2,
       Math.min(

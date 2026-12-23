@@ -78,7 +78,9 @@ export default function MapExitOverlay({
         : [{ ...point, kind: point.kind }],
     )
     .filter((point) => exitPinVisible(point, enabled));
-  const groups = layoutMapPins(markers, view, size, 24, 'below');
+  const markerWidth = (point: MapExitPin) =>
+    Math.min(Math.floor(size.width), 200, Math.max(38, point.name.length * 7 + 16));
+  const groups = layoutMapPins(markers, view, size, 32, 'below', markerWidth);
   const selected = markers.find((point) => point.id === selectedId);
   const selectedGroup = selected && groups.find((group) => group.pins.includes(selected));
   return (
@@ -90,7 +92,7 @@ export default function MapExitOverlay({
           style={{ left: x, top: y, width }}
         >
           {pins.map((point) => {
-            const { label, mark, color } = style[point.kind];
+            const { label, color } = style[point.kind];
             const note = locationNote(point);
             const conditional = !!point.conditions?.length;
             const unverified = point.kind !== 'transit' && point.conditions === undefined;
@@ -116,11 +118,12 @@ export default function MapExitOverlay({
                 aria-label={description}
                 aria-expanded={selectedId === point.id}
                 title={description}
-                className={`grid size-6 shrink-0 place-items-center rounded-md border bg-neutral-950/90 text-xs font-bold hover:brightness-125 aria-expanded:ring-1 aria-expanded:ring-white ${color} ${point.onLayer ? '' : 'opacity-60'} ${borderStyle}`}
+                className={`grid h-8 shrink-0 place-items-center rounded-md border bg-neutral-950/90 px-1.5 text-center text-[11px] leading-3 font-semibold wrap-anywhere hover:brightness-125 aria-expanded:ring-1 aria-expanded:ring-white ${color} ${point.onLayer ? '' : 'opacity-60'} ${borderStyle}`}
+                style={{ width: markerWidth(point) }}
                 onPointerDown={(event) => event.stopPropagation()}
                 onClick={() => onSelect(selectedId === point.id ? '' : point.id)}
               >
-                <span aria-hidden="true">{mark}</span>
+                {point.name}
               </button>
             );
           })}

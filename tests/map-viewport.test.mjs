@@ -71,6 +71,18 @@ test('small pins reveal nearby locations separately while large pins group their
   assert.equal(large[0].pins.length, 2);
 });
 
+test('nearby exit labels wrap their group inside the viewport edge', async () => {
+  const { layoutMapPins } = await import('../src/domain/map-viewport.ts');
+  const pins = [
+    { left: 95, top: 97, width: 170 },
+    { left: 96, top: 98, width: 80 },
+  ];
+  const size = { width: 240, height: 160 };
+  const groups = layoutMapPins(pins, initialMapView, size, 32, 'below', (pin) => pin.width);
+  assert.equal(groups.length, 1);
+  assert.deepEqual(groups[0], { pins, x: 120, y: 94, width: 240, height: 66 });
+});
+
 test('an independent viewport fits the image without stretching and keeps cursor zoom aligned with pins', async () => {
   const { fitMapImage, mapFrame } = await import('../src/domain/map-viewport.ts');
   const size = { width: 800, height: 600 };
