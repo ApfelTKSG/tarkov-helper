@@ -1,8 +1,6 @@
-import catalog from './map-location-catalog.json' with { type: 'json' };
-import type { GameSnapshot, MapLocations, Objective } from './game';
+import type { Objective } from './game';
 import { taskMaps } from './task-maps.ts';
-
-export type MapLocationContext = Pick<GameSnapshot, 'mode' | 'maps'>;
+import { mapLocations, type MapLocationContext } from './map-exits.ts';
 
 export function isTransitObjective(objective: Objective) {
   return (
@@ -19,10 +17,7 @@ export function objectiveMapLocations(
   context?: MapLocationContext,
 ) {
   if (objective.type !== 'extract' || !objective.maps?.includes(mapId)) return [];
-  const snapshotMap = context?.maps.find((map) => map.id === mapId);
-  const fallback = (catalog[context?.mode ?? 'regular'] as Record<string, MapLocations>)[mapId];
-  const transits = snapshotMap?.transits ?? fallback?.transits ?? [];
-  const extracts = snapshotMap?.extracts ?? fallback?.extracts ?? [];
+  const { transits, extracts } = mapLocations(mapId, context);
   if (isTransitObjective(objective)) {
     const names =
       context?.maps ??

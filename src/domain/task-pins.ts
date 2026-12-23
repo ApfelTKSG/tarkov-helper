@@ -1,6 +1,7 @@
 import type { Objective, TaskZone, WorldPosition } from './game';
 import { taskMaps, projectMapPosition, positionOnLayer, type TaskMapLayer } from './task-maps.ts';
-import { objectiveMapLocations, type MapLocationContext } from './objective-map-locations.ts';
+import { objectiveMapLocations } from './objective-map-locations.ts';
+import type { MapLocationContext } from './map-exits';
 
 const hasArea = (zone: TaskZone) =>
   (zone.outline?.length ?? 0) >= 3 &&
