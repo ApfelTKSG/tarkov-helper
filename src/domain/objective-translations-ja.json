@@ -1,4 +1,10 @@
 {
+  "Hand over any found in raid items from the Tools category": "レイド内で見つけた工具カテゴリのアイテムを引き渡す",
+  "Locate and neutralize any Boss with a bolt-action rifle": "ボルトアクションライフルで任意のボスを倒す",
+  "Extract from Lighthouse through the Armored Train while wearing a Kirasa-N or NFM THOR CRV body armor": "Kirasa-N または NFM THOR CRV ボディアーマーを装備して Lighthouse の Armored Train から脱出する",
+  "Plant the first Wi-Fi Camera at the smuggler train platform on Lighthouse": "Lighthouse の密輸業者の列車ホームに1台目のWi-Fiカメラを設置する",
+  "Plant the second Wi-Fi Camera at the smuggler train platform on Lighthouse": "Lighthouse の密輸業者の列車ホームに2台目のWi-Fiカメラを設置する",
+  "Plant the third Wi-Fi Camera at the Woods transit on Lighthouse": "Lighthouse の Woods へのトランジット地点に3台目のWi-Fiカメラを設置する",
   "Locate and obtain the golden Zibbo lighter from Dorm room 303 on Customs": "Customsの寮303号室で{items}を見つけて回収する",
   "Hand over the found item": "見つけたアイテムを引き渡す",
   "Stash a regular Zibbo lighter at Dorm room 303 on Customs": "Customsの寮303号室に{items}を隠す",

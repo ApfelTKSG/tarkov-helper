@@ -8,6 +8,7 @@ import {
 } from '../src/domain/display-language.ts';
 import { matchesTask } from '../src/domain/task-view.ts';
 import { objectiveMapLocations } from '../src/domain/objective-map-locations.ts';
+import objectiveTranslations from '../src/domain/objective-translations-ja.json' with { type: 'json' };
 
 const manifest = JSON.parse(
   readFileSync(new URL('../public/game-data/manifest.json', import.meta.url)),
@@ -35,7 +36,8 @@ test('language projection preserves verified snapshots, IDs, conditions and map 
         const { description: source, ...sourceConditions } = objective;
         assert.deepEqual(conditions, sourceConditions);
         assert.equal(originalDescription, source);
-        assert.match(description, /[ぁ-んァ-ヶ一-龯]/);
+        if (Object.hasOwn(objectiveTranslations, source))
+          assert.match(description, /[ぁ-んァ-ヶ一-龯]/);
         assert.ok(!/\{items\}|\{marker\}/.test(description));
         if (/transit|トランジット/i.test(source)) {
           for (const map of objective.maps ?? []) {

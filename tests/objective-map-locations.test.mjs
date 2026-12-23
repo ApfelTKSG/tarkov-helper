@@ -65,7 +65,7 @@ test('Customs omits the retired RUAF Roadblock pins without hiding the Woods exi
 });
 
 test('exit conditions distinguish additional requirements, confirmed open exits and unverified exits', () => {
-  const pins = mapExitPins(customs, undefined, snapshot);
+  const pins = mapExitPins(customs, undefined, { mode: snapshot.mode, maps: [] });
   const conditions = (kind, name) =>
     pins.find((pin) => pin.kind === kind && pin.name === name)?.conditions;
   assert.ok(conditions('pmc', 'Dorms V-Ex')?.includes('不確定脱出'));
@@ -84,6 +84,14 @@ test('exit conditions distinguish additional requirements, confirmed open exits 
     'PMCとプレイヤーSCAVが一緒に脱出',
   ]);
   assert.deepEqual(conditions('transit', 'Shoreline'), []);
+});
+
+test('Customs exit conditions also recognize alternate upstream names', () => {
+  assert.deepEqual(mapExitConditions(customs, 'Old Gas Station Gate', 'scav'), []);
+  assert.deepEqual(mapExitConditions(customs, 'Railroad to Milbase', 'pmc'), []);
+  assert.deepEqual(mapExitConditions(customs, 'Railroad to Military Base', 'scav'), []);
+  assert.deepEqual(mapExitConditions(customs, 'Gate near medblock', 'scav'), []);
+  assert.deepEqual(mapExitConditions(customs, 'Scav Checkpoint', 'scav'), []);
 });
 
 test('hidden exits and conditional shared exits keep their requirements outside Customs', () => {
