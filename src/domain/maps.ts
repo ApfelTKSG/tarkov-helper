@@ -1,3 +1,4 @@
+import { mapAccessUnlocked } from './access-gates.ts';
 import type { GameTask } from './game';
 import type { Profile } from './profiles';
 import { objectiveRemaining } from './task-view.ts';
@@ -18,5 +19,9 @@ export function taskMapIds(task: GameTask, profile?: Profile): string[] {
   const ids = remaining.flatMap((o) => (o.maps?.length ? o.maps : task.map ? [task.map] : []));
   if (!profile && task.map) ids.push(task.map);
   if (!objectives.length && task.map) ids.push(task.map);
-  return [...new Set(ids.filter((id) => !hiddenMaps.has(id)))];
+  return [
+    ...new Set(
+      ids.filter((id) => !hiddenMaps.has(id) && (!profile || mapAccessUnlocked(id, profile))),
+    ),
+  ];
 }

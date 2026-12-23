@@ -4,13 +4,23 @@ import Link from 'next/link';
 import { useGame } from '@/app/context/GameContext';
 import PlayerLevelInput from './PlayerLevelInput';
 import TraderNavigation from './TraderNavigation';
+import StoryNavigation from './StoryNavigation';
 
 export type WorkspaceSection =
-  'tasks' | 'items' | 'collector' | 'hideout' | 'hideout-fir' | 'maps' | 'settings';
+  | 'home'
+  | 'story'
+  | 'tasks'
+  | 'items'
+  | 'collector'
+  | 'hideout'
+  | 'hideout-fir'
+  | 'maps'
+  | 'settings';
 const tabControl = 'ui-nav-link';
 const links = [
-  { section: 'tasks', href: '/', label: 'タスク' },
-  { section: 'maps', href: '/maps', label: 'マップ別' },
+  { section: 'home', href: '/', label: 'マップ' },
+  { section: 'tasks', href: '/tasks', label: 'タスク一覧' },
+  { section: 'story', href: '/story', label: 'ストーリー' },
   { section: 'items', href: '/fir', label: 'FiR' },
 ] as const;
 
@@ -42,12 +52,18 @@ export default function WorkspaceHeader({
                   className={tabControl}
                   aria-current={
                     section === link.section ||
+                    (link.section === 'home' && section === 'maps') ||
                     (link.section === 'items' && section === 'collector')
                       ? 'page'
                       : undefined
                   }
                 >
                   {link.label}
+                  {link.section === 'story' && (
+                    <span className="ui-badge ml-1.5 text-[var(--ui-accent)]" title="作成途中">
+                      WiP
+                    </span>
+                  )}
                 </Link>
               ))}
             </nav>
@@ -60,7 +76,10 @@ export default function WorkspaceHeader({
             </Link>
           </div>
         </div>
-        <TraderNavigation trader={trader} allSelected={!trader && section === 'tasks'} />
+        {section === 'story' && <StoryNavigation />}
+        {section !== 'story' && section !== 'home' && section !== 'maps' && (
+          <TraderNavigation trader={trader} allSelected={!trader && section === 'tasks'} />
+        )}
       </div>
     </header>
   );

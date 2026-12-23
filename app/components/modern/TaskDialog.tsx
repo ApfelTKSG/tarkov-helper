@@ -1,46 +1,92 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useId, useMemo } from 'react';
 import type { GameTask } from '@/src/domain/game';
+import { useGame } from '@/app/context/GameContext';
+import { relatedTaskIds } from '@/src/domain/task-view';
+import { matchesPrestige } from '@/src/domain/prestige';
 import TaskPanel from './TaskPanel';
+import TaskGraph from './TaskGraph';
+import DetailDrawer from './DetailDrawer';
+import type { TaskDialogNavigation } from './useTaskDialogNavigation';
 
-export default function TaskDialog({ task, onClose }: { task: GameTask; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const element = dialog.current!;
-    element.showModal();
-    return () => element.close();
-  }, []);
+interface TaskDialogProps {
+  task: GameTask;
+  navigation: TaskDialogNavigation;
+  onAccepted?: (task: GameTask) => void;
+  onClose: () => void;
+}
+
+export default function TaskDialog(props: TaskDialogProps) {
+  return <TaskDialogContent key={props.task.id} {...props} />;
+}
+
+function TaskDialogContent({ task, navigation, onAccepted, onClose }: TaskDialogProps) {
+  const { snapshot, profile } = useGame();
+  const detailId = navigation.view?.detailId ?? task.id;
+  const graphRootId = navigation.view?.graphRootId ?? task.id;
+  const graphOpen = !!navigation.view?.graphRootId;
+  const graphRegionId = useId();
+  const currentTask = snapshot?.tasks.find((entry) => entry.id === detailId) ?? task;
+  const scopedTasks = useMemo(
+    () => snapshot?.tasks.filter((entry) => matchesPrestige(entry, profile.prestige)) ?? [],
+    [snapshot?.tasks, profile.prestige],
+  );
+  const hasConnections = useMemo(
+    () => relatedTaskIds(scopedTasks, detailId).size > 1,
+    [scopedTasks, detailId],
+  );
+  const graphTasks = useMemo(() => {
+    if (!graphOpen) return [];
+    const ids = relatedTaskIds(scopedTasks, graphRootId);
+    return scopedTasks.filter((entry) => ids.has(entry.id));
+  }, [scopedTasks, graphOpen, graphRootId]);
   return (
-    <dialog
-      ref={dialog}
-      aria-label={`${task.name} 詳細`}
-      className="fixed inset-0 m-auto max-h-[85dvh] w-[min(900px,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-slate-600 bg-slate-900 p-4 text-slate-100 shadow-2xl backdrop:bg-black/70"
-      onCancel={onClose}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) {
-          const bounds = event.currentTarget.getBoundingClientRect();
-          if (
-            event.clientX < bounds.left ||
-            event.clientX > bounds.right ||
-            event.clientY < bounds.top ||
-            event.clientY > bounds.bottom
-          )
-            onClose();
-        }
-      }}
-    >
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="font-semibold">タスク詳細</h2>
-        <button
-          autoFocus
-          className="rounded border border-slate-600 bg-slate-800 px-3 py-2"
-          onClick={onClose}
-        >
-          閉じる（Esc）
-        </button>
-      </div>
-      <TaskPanel task={task} />
-    </dialog>
+    <DetailDrawer name={currentTask.name} title="タスク詳細" onClose={onClose}>
+      <section aria-label="タスク詳細の内容">
+        <TaskPanel
+          key={currentTask.id}
+          task={currentTask}
+          onAccepted={graphOpen ? undefined : () => onAccepted?.(currentTask)}
+          assumeUnknownAvailable
+        />
+      </section>
+      {(graphOpen || hasConnections) && (
+        <section className="ui-card mt-3 overflow-hidden">
+          <h3>
+            <button
+              type="button"
+              aria-controls={graphRegionId}
+              aria-expanded={graphOpen}
+              className="flex min-h-11 w-full items-center gap-2 px-4 py-2 text-left text-sm font-medium hover:bg-[var(--ui-raised)] focus-visible:outline-offset-[-3px]"
+              onClick={() => {
+                if (graphOpen) navigation.closeGraph();
+                else navigation.openGraph(currentTask.id);
+              }}
+            >
+              <span aria-hidden="true" className="text-[var(--ui-accent)]">
+                {graphOpen ? '▾' : '▸'}
+              </span>
+              タスクのつながり
+            </button>
+          </h3>
+          <div id={graphRegionId} hidden={!graphOpen}>
+            {graphOpen && (
+              <div className="flex h-[clamp(22rem,55dvh,27rem)] min-w-0 flex-col border-t border-[var(--ui-line)] p-2">
+                <TaskGraph
+                  tasks={graphTasks}
+                  layout="depth"
+                  interaction="select"
+                  embedded
+                  initialFocusId={graphRootId}
+                  selectedId={currentTask.id}
+                  onSelect={(selected) => navigation.selectTask(selected.id)}
+                />
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+    </DetailDrawer>
   );
 }

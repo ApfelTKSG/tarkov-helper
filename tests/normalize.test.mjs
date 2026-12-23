@@ -90,3 +90,20 @@ test('nullable count is preserved for non-count objectives', () => {
   });
   assert.equal(normalizeMode('regular', feeds).tasks[0].objectives[1].count, null);
 });
+
+test('quest item normalization retains English names alongside Japanese and falls back for missing Japanese', () => {
+  const feeds = makeFeeds();
+  feeds.tasks.body.data.questItems = {
+    questA: { id: 'questA', name: 'quest item A' },
+    questB: { id: 'questB', name: 'quest item B' },
+  };
+  feeds.tasks.body.translations.push('$.data.questItems.*.name');
+  feeds.tasks_en.body.data['quest item A'] = 'Quest item A';
+  feeds.tasks_en.body.data['quest item B'] = 'Quest item B';
+  feeds.tasks_ja.body.data['quest item A'] = '専用アイテムA';
+  const snapshot = normalizeMode('regular', feeds);
+  assert.equal(snapshot.questItems.questA.name, '専用アイテムA');
+  assert.equal(snapshot.questItems.questA.englishName, 'Quest item A');
+  assert.equal(snapshot.questItems.questB.name, 'Quest item B');
+  assert.equal(snapshot.questItems.questB.englishName, 'Quest item B');
+});

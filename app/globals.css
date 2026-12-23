@@ -46,6 +46,22 @@ body {
 }
 
 @layer components {
+  .ui-card {
+    border: 1px solid var(--ui-line);
+    border-radius: 12px;
+    background: var(--ui-surface);
+  }
+  .ui-badge {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--ui-line);
+    border-radius: 9999px;
+    padding: 1px 7px;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
   .ui-item-count {
     appearance: textfield;
     -moz-appearance: textfield;
@@ -111,10 +127,32 @@ body {
   .ui-link:hover {
     color: var(--ui-accent);
   }
-  .ui-task-row {
-    height: 64px;
+  .ui-task-table-heading {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--ui-raised);
+    color: var(--ui-muted);
+    font-size: 12px;
   }
-  .ui-task-row:hover {
+  .ui-task-name {
+    color: var(--ui-text);
+    font-weight: 500;
+    text-align: left;
+    text-underline-offset: 4px;
+  }
+  .ui-task-name:hover {
+    color: var(--ui-accent);
+    text-decoration: underline;
+  }
+  .ui-task-row {
+    height: 52px;
+    box-shadow:
+      inset 3px 0 transparent,
+      inset 0 0 0 999px transparent;
+    transition: box-shadow 1s ease-out;
+  }
+  .ui-task-row[data-state]:hover {
     background: var(--ui-surface);
   }
   .ui-task-row[data-state='locked'] {
@@ -140,7 +178,14 @@ body {
     color: #dfcb83;
   }
   .ui-task-row[data-highlighted='true'] {
-    background-image: linear-gradient(#ccba8d20, #ccba8d20);
-    box-shadow: inset 3px 0 var(--ui-accent);
+    box-shadow:
+      inset 3px 0 var(--ui-accent),
+      inset 0 0 0 999px #ccba8d20;
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ui-task-row {
+      transition: none;
+    }
   }
 }

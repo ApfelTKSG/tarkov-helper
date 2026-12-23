@@ -30,7 +30,7 @@ test('Jaeger and Ref unlock only on completion, undo relocks, and legacy flags c
     );
   }
 });
-test('ordinary traders derive LL without manual unlock state; missing inputs remain unknown', () => {
+test('ordinary traders derive LL from zero standing until a reputation is saved', () => {
   const trader = {
     id: 'prapor',
     levels: [
@@ -44,8 +44,11 @@ test('ordinary traders derive LL without manual unlock state; missing inputs rem
     traders: { prapor: { reputation: 0.2, unlocked: false } },
   };
   assert.equal(effectiveTraderProgress(trader, profile).level, 2);
-  assert.equal(effectiveTraderProgress(trader, { ...profile, traders: {} }).level, undefined);
-  assert.equal(effectiveTraderProgress(trader, { ...profile, traders: {} }).unlocked, true);
+  const initial = effectiveTraderProgress(trader, { ...profile, traders: {} });
+  assert.equal(initial.reputation, 0);
+  assert.equal(initial.level, 1);
+  assert.equal(initial.unlocked, true);
+  assert.equal(effectiveTraderProgress(trader, { ...profile, level: undefined }).level, undefined);
 });
 test('five story traders are hidden while supported traders remain visible', () => {
   for (const id of [

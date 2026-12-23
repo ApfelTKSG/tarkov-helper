@@ -1,5 +1,6 @@
 import type { GameSnapshot, GameTask } from './game';
 import type { Profile } from './profiles';
+import { objectiveItemIds } from './display-language.ts';
 
 export function traderTaskLines(allTasks: GameTask[], trader: string) {
   const tasks = allTasks.filter((task) => task.trader === trader);
@@ -17,23 +18,33 @@ export function traderTaskLines(allTasks: GameTask[], trader: string) {
 /** Whole prerequisite-connected lines that contain at least one cross-trader link. */
 export function interactingTaskIds(tasks: GameTask[]): Set<string> {
   const byId = new Map(tasks.map((task) => [task.id, task]));
-  const neighbours = new Map<string, Set<string>>();
-  const pending: string[] = [];
-  for (const task of tasks) {
+  const seeds: string[] = [];
+  for (const task of tasks)
     for (const req of task.taskRequirements) {
       const previous = byId.get(req.task);
-      if (!previous) continue;
+      if (previous && previous.trader !== task.trader) seeds.push(previous.id, task.id);
+    }
+  return connectedTaskIds(tasks, seeds);
+}
+
+/** Whole prerequisite-connected graphs containing any of the supplied tasks. */
+export function connectedTaskIds(tasks: GameTask[], taskIds: Iterable<string>): Set<string> {
+  const knownIds = new Set(tasks.map((task) => task.id));
+  const neighbours = new Map<string, Set<string>>();
+  for (const task of tasks) {
+    for (const req of task.taskRequirements) {
+      if (!knownIds.has(req.task)) continue;
       for (const [from, to] of [
-        [task.id, previous.id],
-        [previous.id, task.id],
+        [task.id, req.task],
+        [req.task, task.id],
       ]) {
         const adjacent = neighbours.get(from) ?? new Set<string>();
         adjacent.add(to);
         neighbours.set(from, adjacent);
       }
-      if (previous.trader !== task.trader) pending.push(previous.id, task.id);
     }
   }
+  const pending = [...taskIds].filter((id) => knownIds.has(id));
   const ids = new Set<string>();
   while (pending.length) {
     const id = pending.pop()!;
@@ -48,14 +59,17 @@ export function matchesTask(task: GameTask, query: string, snapshot: GameSnapsho
   const needle = query.normalize('NFKC').toLocaleLowerCase().trim();
   if (!needle) return true;
   const items = task.objectives
-    .flatMap((o) => (o.item ? [o.item] : (o.items ?? [])))
-    .map((id) => snapshot.items[id]);
+    .flatMap(objectiveItemIds)
+    .concat(task.neededKeys?.flatMap((entry) => entry.keys) ?? [])
+    .map((id) => snapshot.items[id] ?? snapshot.questItems?.[id]);
   const text = [
     task.name,
     task.englishName,
     task.id,
-    ...task.objectives.map((o) => o.description),
-    ...items.flatMap((item) => (item ? [item.name, item.englishName, item.shortName] : [])),
+    ...task.objectives.flatMap((o) => [o.description, o.originalDescription]),
+    ...items.flatMap((item) =>
+      item ? [item.name, item.englishName, item.japaneseName, item.shortName] : [],
+    ),
   ]
     .join(' ')
     .normalize('NFKC')
@@ -117,6 +131,12 @@ export function descendantIds(tasks: GameTask[], taskId: string): Set<string> {
     pending.push(...(outgoing.get(id) ?? []));
   }
   return ids;
+}
+
+/** Follow the selected task's own prerequisite and successor routes, across any traders. */
+export function relatedTaskIds(tasks: GameTask[], taskId: string): Set<string> {
+  if (!tasks.some((task) => task.id === taskId)) return new Set();
+  return new Set([...ancestorIds(tasks, taskId), ...descendantIds(tasks, taskId)]);
 }
 export function objectiveRemaining(task: GameTask, objectiveId: string, profile: Profile): number {
   if (profile.tasks[task.id] === 'complete' || profile.tasks[task.id] === 'failed') return 0;

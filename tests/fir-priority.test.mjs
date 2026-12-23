@@ -129,3 +129,41 @@ test('nearby unlock thresholds consider all shortages, including verified comple
   assert.equal(firTaskPriority(near, profile, snapshot, result(near)).rank[0], 1);
   assert.equal(firTaskPriority(far, profile, snapshot, result(far)).rank[0], 2);
 });
+
+test('within an LL, fewer unfinished prerequisites rank ahead of a lower PMC requirement', () => {
+  const root = task('root');
+  const branch = task('branch', {
+    taskRequirements: [{ task: root.id, status: ['complete'] }],
+  });
+  const many = task('many', {
+    minPlayerLevel: 7,
+    taskRequirements: [
+      { task: root.id, status: ['complete'] },
+      { task: branch.id, status: ['complete'] },
+    ],
+  });
+  const few = task('few', {
+    minPlayerLevel: 8,
+    taskRequirements: [{ task: root.id, status: ['complete'] }],
+  });
+  const laterLL = task('later-ll', { supplementLoyaltyLevel: 2 });
+  const { profile, priorities } = context([root, branch, many, few, laterLL]);
+  const rank = (tasks) =>
+    firItemPriority(
+      tasks.map((t) => demand(t.id)),
+      priorities(),
+      profile,
+      false,
+      collector,
+      1,
+    ).rank;
+
+  assert.ok(compareLockRank(rank([few]), rank([many, laterLL])) < 0);
+  assert.deepEqual(rank([many]), rank([many, laterLL]));
+
+  profile.tasks[root.id] = 'complete';
+  assert.ok(compareLockRank(rank([few]), rank([many])) < 0);
+
+  profile.tasks[branch.id] = 'complete';
+  assert.ok(compareLockRank(rank([many]), rank([few])) < 0);
+});

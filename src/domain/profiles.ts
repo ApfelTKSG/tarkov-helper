@@ -3,6 +3,9 @@ import type { GameMode, GameSnapshot } from './game';
 
 export const STORAGE_KEY = 'tarkov-helper-profiles-v1';
 export interface Profile extends ProgressProfile {
+  storyTasks?: Record<string, 'active' | 'paused'>;
+  storyObjectives?: Record<string, boolean>;
+  storyObjectiveMaps?: Record<string, string[]>;
   /** Exact deltas already applied; absent legacy entries are never backfilled. */
   taskReputation?: Record<string, Record<string, number>>;
   taskStateBeforeCompletion?: Record<string, 'unstarted' | 'active' | 'failed'>;
@@ -26,6 +29,7 @@ export interface ProfileDatabase {
   selectedId: string;
   profiles: Record<string, Profile>;
   migratedLegacy: boolean;
+  setupPending?: boolean;
 }
 export interface StorageReader {
   getItem(key: string): string | null;
@@ -106,6 +110,7 @@ export function parseDatabase(text: string): ProfileDatabase {
       value.schemaVersion === 1 &&
       typeof value.selectedId === 'string' &&
       typeof value.migratedLegacy === 'boolean' &&
+      (value.setupPending === undefined || typeof value.setupPending === 'boolean') &&
       record(value.profiles),
     '保存形式が未対応です',
   );
@@ -212,8 +217,33 @@ export function parseDatabase(text: string): ProfileDatabase {
           profile[key].every((id) => typeof id === 'string' && safeKey(id)),
         `${key}が不正です`,
       );
-    for (const key of ['confirmedRequirements', 'confirmedAvailable'])
+    for (const key of [
+      'confirmedRequirements',
+      'confirmedAvailable',
+      'accessUnlocks',
+      'storyObjectives',
+    ])
       booleanMap(profile[key], key);
+    if (profile.storyTasks !== undefined)
+      assert(
+        record(profile.storyTasks) &&
+          Object.entries(profile.storyTasks).every(
+            ([key, value]) =>
+              safeKey(key) && typeof value === 'string' && ['active', 'paused'].includes(value),
+          ),
+        'ストーリーの進行状態が不正です',
+      );
+    if (profile.storyObjectiveMaps !== undefined)
+      assert(
+        record(profile.storyObjectiveMaps) &&
+          Object.entries(profile.storyObjectiveMaps).every(
+            ([key, value]) =>
+              safeKey(key) &&
+              Array.isArray(value) &&
+              value.every((id) => typeof id === 'string' && safeKey(id)),
+          ),
+        'ストーリーのマップ設定が不正です',
+      );
     for (const key of ['pinnedRevision', 'seenRevision', 'dataRevision'])
       assert(
         profile[key] === undefined ||
@@ -234,9 +264,11 @@ export function migrateLegacy(storage: StorageReader): {
   const database = createDatabase();
   const profile = database.profiles.regular;
   const warnings: string[] = [];
+  let hasLegacyData = false;
   const read = (key: string): unknown => {
     const text = storage.getItem(key);
-    if (!text) return undefined;
+    if (text === null) return undefined;
+    hasLegacyData = true;
     try {
       return JSON.parse(text);
     } catch {
@@ -268,6 +300,7 @@ export function migrateLegacy(storage: StorageReader): {
   if (Array.isArray(hidden))
     profile.hiddenTasks = hidden.filter((id) => typeof id === 'string' && safeKey(id));
   database.migratedLegacy = true;
+  if (!hasLegacyData) database.setupPending = true;
   return { database, warnings };
 }
 export function selectMode(

@@ -23,9 +23,20 @@ test('legacy migration preserves originals, unknown IDs and malformed-data warni
   assert.equal(database.profiles.regular.level, 42);
   assert.equal(database.profiles.regular.legacyCollected['removed-item'], 4);
   assert.equal(database.migratedLegacy, true);
+  assert.equal(database.setupPending, undefined);
   assert.equal(warnings.length, 1);
   assert.equal(JSON.stringify(values), original);
   assert.deepEqual(parseDatabase(JSON.stringify(database)), database);
+});
+
+test('only a new installation is marked for setup, and the marker survives saving', () => {
+  const { database } = migrateLegacy({ getItem: () => null });
+  assert.equal(parseDatabase(JSON.stringify(database)).setupPending, true);
+  assert.equal(
+    parseDatabase(JSON.stringify({ ...database, setupPending: false })).setupPending,
+    false,
+  );
+  assert.equal(parseDatabase(JSON.stringify(createDatabase())).setupPending, undefined);
 });
 
 test('modes and seasons do not reuse or reset another profile', () => {

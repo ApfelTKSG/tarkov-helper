@@ -5,26 +5,53 @@ export interface GameItem {
   id: string;
   name: string;
   englishName?: string;
+  japaneseName?: string;
   shortName?: string;
   iconLink?: string;
   wikiLink?: string;
 }
+export interface WorldPosition {
+  x: number;
+  y: number;
+  z: number;
+}
+
 export interface Objective {
   id: string;
   type: string;
   description: string;
+  originalDescription?: string;
   count?: number | null;
   optional?: boolean;
   foundInRaid?: boolean;
   item?: string;
+  questItem?: string;
   items?: string[];
   maps?: string[];
+  possibleLocations?: { map: string; positions: WorldPosition[] }[];
+  zones?: TaskZone[];
+  exitName?: string;
+  exitStatus?: string[];
+  targetNames?: string[];
   markerItem?: string;
   requiredKeys?: string[][];
   weapons?: string[];
   wearing?: string[][];
 }
+export interface TaskZone {
+  map: string;
+  position?: WorldPosition;
+  outline?: WorldPosition[];
+  top?: number;
+  bottom?: number;
+}
+export interface MapLocations {
+  transits?: { id: string; map: string; position?: WorldPosition }[];
+  extracts?: { id: string; name: string; faction?: string; position?: WorldPosition }[];
+}
 export interface GameTask extends TaskDefinition {
+  /** Map display adapter only; never a regular quest or reputation reward. */
+  story?: { chapterId: string; objectiveId: string; taskId: string; taskIndex: number };
   supplementLoyaltyLevel?: number;
   finishRewards?: {
     traderStanding: { trader: string; standing: number }[];
@@ -76,8 +103,9 @@ export interface GameSnapshot {
   tasks: GameTask[];
   traders: GameTrader[];
   items: Record<string, GameItem>;
+  questItems?: Record<string, GameItem>;
   stations: { id: string; name: string; normalizedName: string; levels: StationLevel[] }[];
-  maps: { id: string; name: string; englishName: string }[];
+  maps: ({ id: string; name: string; englishName: string } & MapLocations)[];
   prestige: {
     id: string;
     prestigeLevel: number;

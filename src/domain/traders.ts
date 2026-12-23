@@ -1,3 +1,4 @@
+import { traderAccessGate, accessUnlocked } from './access-gates.ts';
 import type { GameTrader } from './game';
 import type { ProgressProfile } from './progression';
 import { deriveLoyaltyLevel } from './progression.ts';
@@ -19,6 +20,8 @@ export function visibleTrader(trader: GameTrader): boolean {
 }
 
 export function traderUnlocked(traderId: string, profile: ProgressProfile): boolean {
+  const gate = traderAccessGate(traderId);
+  if (gate) return accessUnlocked(gate, profile);
   const task = unlockTasks[traderId];
   return !task || profile.tasks[task] === 'complete';
 }
@@ -26,13 +29,14 @@ export function traderUnlocked(traderId: string, profile: ProgressProfile): bool
 /** Saved manual unlock flags are obsolete; task completion is the source of truth. */
 export function effectiveTraderProgress(trader: GameTrader, profile: ProgressProfile) {
   const progress = profile.traders[trader.id] ?? {};
+  const reputation = progress.reputation ?? 0;
   const unlocked = traderUnlocked(trader.id, profile);
   return {
     ...progress,
+    reputation,
     unlocked,
     level: unlocked
-      ? (progress.level ??
-        deriveLoyaltyLevel(profile.level, progress.reputation, trader.levels, true))
+      ? (progress.level ?? deriveLoyaltyLevel(profile.level, reputation, trader.levels, true))
       : 0,
   };
 }

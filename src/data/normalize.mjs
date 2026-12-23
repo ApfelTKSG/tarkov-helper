@@ -187,6 +187,17 @@ export function normalizeMode(mode, feeds, seasonId = null) {
     name: map.name,
     englishName: english.maps.get(map.id)?.name ?? map.name,
     normalizedName: map.normalizedName,
+    ...(map.transits && {
+      transits: map.transits.map(({ id, map, position }) => ({ id, map, position })),
+    }),
+    ...(map.extracts && {
+      extracts: map.extracts.map(({ id, name, faction, position }) => ({
+        id,
+        name,
+        faction,
+        position,
+      })),
+    }),
   }));
   const wantedItems = new Set();
   const include = (id) => {
@@ -239,6 +250,8 @@ export function normalizeMode(mode, feeds, seasonId = null) {
       requiredReputation: level.requiredReputation,
       requiredCommerce: level.requiredCommerce,
     }));
+  const englishQuestItems =
+    translateEnvelope(feeds.tasks.body, feeds.tasks_en.body.data).data.questItems ?? {};
   const data = {
     schemaVersion: SCHEMA_VERSION,
     mode,
@@ -248,7 +261,15 @@ export function normalizeMode(mode, feeds, seasonId = null) {
     stations,
     maps,
     items,
-    questItems: translated.tasks.data.questItems ?? {},
+    questItems: Object.fromEntries(
+      Object.entries(translated.tasks.data.questItems ?? {}).map(([id, item]) => [
+        id,
+        {
+          ...item,
+          englishName: englishQuestItems[id]?.name ?? item.name,
+        },
+      ]),
+    ),
     story: translated.tasks.data.story ?? {},
     prestige: translated.tasks.data.prestige ?? [],
     playerLevels: (translated.items.data.playerLevels ?? []).map((entry) => ({

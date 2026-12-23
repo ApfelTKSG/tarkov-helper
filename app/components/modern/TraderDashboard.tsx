@@ -5,7 +5,7 @@ import Link from 'next/link';
 import type { GameTask, GameTrader } from '@/src/domain/game';
 import { useGame } from '@/app/context/GameContext';
 import {
-  isActionable,
+  isTraderTaskActionable,
   countCohortLabel,
   loyaltyGoal,
   standingReward,
@@ -19,8 +19,22 @@ import { traderNameToSlug } from '@/app/lib/traderSlug';
 import { matchesPrestige } from '@/src/domain/prestige';
 import Toast from './Toast';
 import TaskTable from './TaskTable';
+import TaskSearchToolbar from './TaskSearchToolbar';
+import TaskDialog from './TaskDialog';
+import ApiImage from './ApiImage';
+import { useTaskDialogNavigation } from './useTaskDialogNavigation';
+
+const taskFilters = [
+  ['all', 'すべて'],
+  ['available', '進行可能'],
+  ['favorite', 'お気に入り'],
+  ['complete', '完了'],
+] as const;
+type TaskFilter = (typeof taskFilters)[number][0];
 
 const control = 'ui-control';
+const goalAction =
+  'rounded-sm py-1 font-medium text-[var(--ui-accent)] underline-offset-4 enabled:underline enabled:hover:text-[var(--ui-text)] aria-pressed:text-[var(--ui-text)] disabled:text-[var(--ui-muted)]';
 const number = (value: number) => value.toLocaleString('ja-JP', { maximumFractionDigits: 3 });
 
 export default function TraderDashboard({
@@ -36,6 +50,9 @@ export default function TraderDashboard({
 }) {
   const { profile, snapshot, availability, edit, ready, storageError } = useGame();
   const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<TaskFilter>('all');
+  const dialogNavigation = useTaskDialogNavigation();
+  const detailTrigger = useRef<HTMLButtonElement>(null);
   const [highlight, setHighlight] = useState<{
     key: string;
     taskIds: string[];
@@ -58,18 +75,21 @@ export default function TraderDashboard({
   const disabled = !ready || !!storageError;
   const results = new Map(snapshot.tasks.map((task) => [task.id, availability(task)]));
   const evaluate = (task: GameTask) => results.get(task.id)!;
-  const available = tasks.filter((task) => isActionable(task, profile, evaluate(task)));
-  const goal = loyaltyGoal(trader, profile, available);
+  const available = tasks.filter((task) => isTraderTaskActionable(task, profile, evaluate(task)));
+  const completed = tasks.filter((task) => profile.tasks[task.id] === 'complete');
+  const favorites = tasks.filter(
+    (task) => profile.tasks[task.id] !== 'complete' && profile.favorites.includes(task.id),
+  );
+  const byFilter = { all: tasks, available, favorite: favorites, complete: completed };
+  const detailTask = snapshot.tasks.find((task) => task.id === dialogNavigation.view?.taskId);
+  const goal = loyaltyGoal(trader, profile, []);
+  const pmcGap = goal.playerLevelGap;
+  const pmcHint =
+    pmcGap === undefined ? 'PMCレベル未入力' : pmcGap > 0 ? `PMC あと${pmcGap}レベル` : '';
   const milestones = unlockMilestones(tasks, profile, evaluate);
-  const hasAvailable = (ids: string[]) =>
-    snapshot.tasks.some(
-      (task) =>
-        ids.includes(task.id) &&
-        matchesPrestige(task, profile.prestige) &&
-        isActionable(task, profile, evaluate(task)),
-    );
-  const nextUnlock =
-    milestones.find((milestone) => hasAvailable(milestone.taskIds)) ?? milestones[0];
+  const nextUnlock = milestones.find((milestone) =>
+    available.some((task) => milestone.taskIds.includes(task.id)),
+  );
   const focusIds = linkedTask ? [linkedTask.id] : null;
   const cohortLabel = nextUnlock ? countCohortLabel(nextUnlock.taskIds, snapshot.tasks) : '';
   const needle = query.normalize('NFKC').trim().toLocaleLowerCase();
@@ -78,7 +98,7 @@ export default function TraderDashboard({
       ? snapshot.tasks.filter(
           (task) => focusIds.includes(task.id) && matchesPrestige(task, profile.prestige),
         )
-      : tasks
+      : byFilter[filter]
   )
     .filter(
       (task) =>
@@ -98,8 +118,8 @@ export default function TraderDashboard({
     )
     .sort((a, b) => {
       const order =
-        Number(isActionable(b, profile, evaluate(b))) -
-        Number(isActionable(a, profile, evaluate(a)));
+        Number(isTraderTaskActionable(b, profile, evaluate(b))) -
+        Number(isTraderTaskActionable(a, profile, evaluate(a)));
       if (order) return order;
       const first = taskUnlockImpact(a.id, milestones),
         second = taskUnlockImpact(b.id, milestones);
@@ -112,6 +132,8 @@ export default function TraderDashboard({
     });
   const showCandidates = (key: string, ids: string[], label: string) => {
     onClearLinked();
+    setFilter('all');
+    setQuery('');
     const taskIds = available.filter((task) => ids.includes(task.id)).map((task) => task.id);
     setHighlight((current) =>
       current?.key === key || !taskIds.length ? null : { key, taskIds, label },
@@ -127,165 +149,171 @@ export default function TraderDashboard({
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div className="flex flex-1 flex-col gap-4 lg:min-h-0">
       <section
         aria-label="トレーダーの進捗"
-        className="flex shrink-0 flex-wrap items-center gap-x-8 gap-y-3 border-b border-slate-700 pb-4 pt-1"
+        className="ui-card flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 px-3 py-2 sm:px-4"
       >
-        <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{trader.name}</h1>
-          <span className="text-sm font-medium text-slate-400">
-            {goal.current.level === undefined
-              ? 'LL 未確定'
-              : goal.current.level === 0
-                ? '未解放'
-                : `LL ${goal.current.level}`}
-          </span>
-        </div>
-        <label className="grid gap-1 text-xs text-slate-400">
-          信頼度
-          <input
-            aria-label={`${trader.name} 現在の信頼度`}
-            type="number"
-            step="0.01"
-            placeholder="未入力"
-            className={`${control} w-20 text-slate-100`}
-            value={goal.current.reputation ?? ''}
-            disabled={disabled}
-            onChange={(event) => {
-              const reputation = event.target.value === '' ? undefined : Number(event.target.value);
-              if (reputation === undefined || Number.isFinite(reputation)) {
-                if (
-                  edit((p) => ({
-                    ...p,
-                    traders: { ...p.traders, [trader.id]: { ...p.traders[trader.id], reputation } },
-                  }))
-                )
-                  reputationChanged.current = true;
-              }
-            }}
-            onBlur={() => {
-              if (reputationChanged.current) {
-                notify('信頼度を保存しました');
-                reputationChanged.current = false;
-              }
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') event.currentTarget.blur();
-            }}
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <ApiImage
+            src={trader.imageLink}
+            name=""
+            className="size-10 shrink-0 rounded-lg border border-[var(--ui-line)] bg-[var(--ui-canvas)] object-cover"
           />
-        </label>
-        {goal.target && (
-          <button
-            type="button"
-            className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-1 border-l border-slate-700 px-6 py-2 text-left text-sm hover:bg-slate-800/60 disabled:opacity-50"
-            disabled={!goal.minimumTasks}
-            aria-pressed={highlight?.key === 'reputation'}
-            title={
-              goal.minimumTasks
-                ? `押すと今できる候補を10秒間強調します。その中から${goal.minimumTasks}件で不足分の信頼度を稼げます。PMCレベルなどは別条件です。`
-                : goal.reputationGap === undefined
-                  ? '現在の信頼度を入力すると候補を表示します。'
-                  : goal.reputationGap === 0
-                    ? '必要な信頼度は達成済みです。'
-                    : '今できるタスクだけでは不足分の信頼度を満たせません。'
-            }
-            onClick={() =>
-              showCandidates(
-                'reputation',
-                goal.choices.map((task) => task.id),
-                `強調した候補${goal.choices.length}件から${goal.minimumTasks}件で必要な信頼度を確保`,
-              )
-            }
-          >
-            <span className="text-slate-300">
-              LL {goal.target.level}まで{' '}
-              <strong className="font-medium text-slate-100">
-                {goal.reputationGap === undefined
-                  ? '信頼度を入力'
-                  : goal.reputationGap === 0
-                    ? '信頼度 達成'
-                    : `信頼度 あと${number(goal.reputationGap)}`}
-              </strong>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h1 className="text-lg leading-tight font-semibold tracking-tight">{trader.name}</h1>
+            <span className="ui-badge text-[var(--ui-accent)]">
+              {goal.current.level === undefined
+                ? 'LL 未確定'
+                : goal.current.level === 0
+                  ? '未解放'
+                  : `LL ${goal.current.level}`}
             </span>
-            {goal.playerLevelGap !== undefined && goal.playerLevelGap > 0 && (
-              <span className="text-slate-300">PMC あと{goal.playerLevelGap}レベル</span>
-            )}
-            {goal.playerLevelGap === undefined && (
-              <span className="text-amber-200">PMCレベル未入力</span>
-            )}
-            {goal.minimumTasks !== undefined && goal.minimumTasks > 0 && (
-              <span className="text-xs text-slate-400">
-                信頼度を稼ぐ候補から {goal.minimumTasks}件
-              </span>
-            )}
-          </button>
-        )}
-        {nextUnlock && (
-          <button
-            type="button"
-            className="min-h-16 border-l border-slate-700 px-6 py-2 text-left hover:bg-slate-800/60 disabled:opacity-50"
-            disabled={!hasAvailable(nextUnlock.taskIds)}
-            aria-pressed={highlight?.key === nextUnlock.key}
-            title={`${nextUnlock.targets.map(({ task }) => task.name).join(' / ')} の完了数条件。押すとカウント対象の未完了タスクを10秒間強調します。他の解放条件が残る場合があります。`}
-            onClick={() =>
-              showCandidates(
-                nextUnlock.key,
-                nextUnlock.taskIds.filter((id) => profile.tasks[id] !== 'complete'),
-                `${cohortLabel}の完了数にカウント`,
-              )
-            }
+          </div>
+          <label className="flex items-center gap-2 text-xs text-[var(--ui-muted)]">
+            信頼度
+            <input
+              aria-label={`${trader.name} 現在の信頼度`}
+              type="number"
+              step="0.01"
+              className={`${control} w-20 text-slate-100`}
+              value={goal.current.reputation}
+              disabled={disabled}
+              onChange={(event) => {
+                const reputation =
+                  event.target.value === '' ? undefined : Number(event.target.value);
+                if (reputation === undefined || Number.isFinite(reputation)) {
+                  if (
+                    edit((p) => ({
+                      ...p,
+                      traders: {
+                        ...p.traders,
+                        [trader.id]: { ...p.traders[trader.id], reputation },
+                      },
+                    }))
+                  )
+                    reputationChanged.current = true;
+                }
+              }}
+              onBlur={() => {
+                if (reputationChanged.current) {
+                  notify('信頼度を保存しました');
+                  reputationChanged.current = false;
+                }
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') event.currentTarget.blur();
+              }}
+            />
+          </label>
+          <Link
+            href={`/traders/${traderNameToSlug(trader.englishName)}/fir`}
+            className="ui-link shrink-0 text-xs hover:underline"
           >
-            <span className="block text-xs text-slate-400">次のタスクの解放に向けて</span>
-            <span className="text-base font-medium">
-              {cohortLabel} あと{nextUnlock.remaining}件
-            </span>
-            <span className="ml-3 text-xs text-slate-400">対象を強調</span>
-          </button>
+            FiR一覧 ↗
+          </Link>
+        </div>
+        {(goal.target || nextUnlock) && (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm tabular-nums">
+            {goal.target && (
+              <p className="flex flex-wrap items-baseline gap-x-2" title={pmcHint || undefined}>
+                <span className="text-[var(--ui-muted)]">次のLLまで</span>
+                <span className="text-[var(--ui-muted)]">信頼度</span>
+                <strong className="font-semibold">{number(goal.reputationGap ?? 0)}</strong>
+              </p>
+            )}
+            {nextUnlock && (
+              <p className="flex flex-wrap items-baseline gap-x-2">
+                <span className="text-[var(--ui-muted)]">タスク解放まで</span>
+                <button
+                  type="button"
+                  className={goalAction}
+                  aria-pressed={highlight?.key === nextUnlock.key}
+                  aria-label={`ここから${nextUnlock.remaining}件の候補を強調`}
+                  title={`${nextUnlock.targets.map(({ task }) => task.name).join(' / ')} の完了数条件。対象の${cohortLabel}を10秒間強調します。他の解放条件が残る場合があります。`}
+                  onClick={() =>
+                    showCandidates(
+                      nextUnlock.key,
+                      nextUnlock.taskIds,
+                      `${cohortLabel}の完了数にカウント`,
+                    )
+                  }
+                >
+                  ここから
+                </button>
+                <strong className="font-semibold">{nextUnlock.remaining}件</strong>
+              </p>
+            )}
+          </div>
         )}
-        <Link
-          href={`/traders/${traderNameToSlug(trader.englishName)}/fir`}
-          className="ui-link ml-auto text-xs hover:underline"
-        >
-          FiR一覧 ↗
-        </Link>
       </section>
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <input
-          aria-label="タスク・アイテム検索"
-          className={`${control} min-w-40 flex-1`}
-          placeholder="タスク・アイテム・マップを検索"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
+      <section aria-label="タスク一覧" className="ui-card flex min-w-0 flex-1 flex-col lg:min-h-0">
+        <TaskSearchToolbar
+          query={query}
+          onQueryChange={setQuery}
+          filters={taskFilters.map(([value, label]) => ({
+            value,
+            label,
+            count: byFilter[value].length,
+          }))}
+          activeFilter={focusIds ? undefined : filter}
+          onFilterChange={(value) => {
+            onClearLinked();
+            setFilter(value);
+            setHighlight(null);
+          }}
+          footer={
+            <>
+              {focusIds && (
+                <button
+                  type="button"
+                  className="text-xs text-sky-300 hover:underline"
+                  onClick={() => {
+                    onClearLinked();
+                  }}
+                >
+                  絞り込み解除 ×
+                </button>
+              )}
+              <span role="status" className="sr-only">
+                {highlight && `${highlight.label} · 10秒間強調`}
+              </span>
+            </>
+          }
         />
-        <span className="text-xs text-slate-400">{visibleTasks.length}件</span>
-        {focusIds && (
-          <button
-            type="button"
-            className="text-xs text-sky-300 hover:underline"
-            onClick={() => {
-              onClearLinked();
-            }}
-          >
-            絞り込み解除 ×
-          </button>
-        )}
-        <span role="status" className="sr-only">
-          {highlight && `${highlight.label} · 10秒間強調`}
-        </span>
-        {highlight && (
-          <button type="button" className="ui-link text-xs" onClick={() => setHighlight(null)}>
-            強調を解除 ×
-          </button>
-        )}
-      </div>
-      <TaskTable
-        tasks={visibleTasks}
-        reputationTrader={trader.id}
-        highlightedTaskIds={highlight?.taskIds}
-        onComplete={markComplete}
-        onSaved={notify}
-      />
+        <TaskTable
+          tasks={visibleTasks}
+          reputationTrader={trader.id}
+          highlightedTaskIds={highlight?.taskIds}
+          revealMatches={!!needle || !!focusIds || filter === 'favorite' || filter === 'complete'}
+          onOpenTask={(task, trigger) => {
+            detailTrigger.current = trigger;
+            dialogNavigation.openTask(task.id);
+          }}
+          onComplete={markComplete}
+          onSaved={notify}
+        />
+      </section>
+      {detailTask && (
+        <TaskDialog
+          key={detailTask.id}
+          task={detailTask}
+          navigation={dialogNavigation}
+          onAccepted={(acceptedTask) => {
+            onClearLinked();
+            setFilter('available');
+            dialogNavigation.closeTask();
+            notify(`${acceptedTask.name} を受注済みにしました`);
+            requestAnimationFrame(() =>
+              document.getElementById(`task-name-${acceptedTask.id}`)?.focus(),
+            );
+          }}
+          onClose={() => {
+            dialogNavigation.closeTask();
+            requestAnimationFrame(() => detailTrigger.current?.focus());
+          }}
+        />
+      )}
       {toast && (
         <Toast
           key={toast.id}

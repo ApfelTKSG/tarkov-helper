@@ -1,22 +1,23 @@
 'use client';
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import ReactFlow, {
+import { useCallback, useMemo, useState } from 'react';
+import {
+  ReactFlow,
   Background,
+  ControlButton,
   Controls,
   MarkerType,
   Position,
-  Handle,
+  useReactFlow,
   type Node,
   type Edge,
-  type NodeProps,
-} from 'reactflow';
-import 'reactflow/dist/style.css';
+} from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
 import { useGame } from '@/app/context/GameContext';
 import type { GameTask } from '@/src/domain/game';
-import { ancestorIds, descendantIds, taskDepths, traderTaskLines } from '@/src/domain/task-view';
-import { layeredTaskRows } from '@/src/domain/task-layout';
-import { loyaltyColumns, taskLoyaltyPlacement } from '@/src/domain/task-columns';
+import { ancestorIds, descendantIds } from '@/src/domain/task-view';
+import { taskGraphLayout, type TaskGraphLayout } from '@/src/domain/task-graph-layout';
+import { loyaltyColumns } from '@/src/domain/task-columns';
 import { taskFolders, visibleTaskFolders } from '@/src/domain/task-folders';
 import { compareGraphTasks, prerequisiteProgress } from '@/src/domain/task-order';
 import {
@@ -29,159 +30,83 @@ import { stateNames } from './TaskPanel';
 import CollectorBadge, { COLLECTOR_ID } from './CollectorBadge';
 import styles from './TaskGraph.module.css';
 import { taskVariantLabel } from '@/src/domain/task-variant';
+import { TaskGraphHoverContext, taskGraphNodeTypes } from './TaskGraphNodes';
 
-const HoverContext = createContext<{ hovered: string | null; ancestors: Set<string> | null }>({
-  hovered: null,
-  ancestors: null,
-});
-interface TaskNodeData {
-  label: ReactNode;
-  background: string;
-  borderColor: string;
-  loyaltyLabel: string;
-  loyaltyTitle?: string;
-  progressLabel: string;
-  progressTitle: string;
-  requiredLevel?: number;
-  rewards?: ReturnType<typeof taskRewardLabels>;
-  collector?: boolean;
-  favorite?: boolean;
-  opacity?: number;
-}
-function TaskNode({ id, data }: NodeProps<TaskNodeData>) {
-  const { hovered, ancestors } = useContext(HoverContext);
-  return (
-    <div
-      data-hovered={hovered === id}
-      className={`${styles.taskNode} relative rounded-[10px] border-2 p-[10px] pb-6 text-center text-xs text-slate-100 ${data.collector || data.favorite ? 'ring-2 ring-amber-400/80 ring-offset-2 ring-offset-slate-950 shadow-[0_0_18px_rgba(251,191,36,0.25)]' : ''} ${data.rewards ? 'pt-10' : data.requiredLevel ? 'pt-7' : ''}`}
-      style={{
-        opacity: (data.opacity ?? 1) * (ancestors && !ancestors.has(id) ? 0.25 : 1),
-        background: data.background,
-        borderColor: hovered === id ? '#38bdf8' : data.borderColor,
-      }}
-    >
-      <Handle type="target" position={Position.Left} isConnectable={false} />
-      {!!data.requiredLevel && (
-        <span className="absolute left-2 top-1 text-[10px] text-slate-300">
-          レベル {data.requiredLevel}～
-        </span>
-      )}
-      {data.rewards && (
-        <span
-          className="absolute right-2 top-1 text-right text-[10px] leading-3 text-slate-300"
-          title="完了報酬（APIの基本値）"
-        >
-          <span className="block">{data.rewards.experience}</span>
-          <span className="block">{data.rewards.money}</span>
-        </span>
-      )}
-      {data.label}
-      {data.progressLabel && (
-        <span
-          className="absolute bottom-1 left-2 text-[10px] text-slate-300"
-          title={data.progressTitle}
-        >
-          {data.progressLabel}
-        </span>
-      )}
-      <span
-        className="absolute bottom-1 right-2 text-[10px] font-semibold text-amber-300"
-        title={data.loyaltyTitle}
-      >
-        {data.loyaltyLabel}
-      </span>
-      <Handle type="source" position={Position.Right} isConnectable={false} />
-    </div>
-  );
-}
-function FolderFrame() {
-  return (
-    <div
-      aria-hidden="true"
-      className="h-full rounded-xl border-2 border-sky-500/40 bg-sky-950/20"
-    />
-  );
-}
-const nodeTypes = { task: TaskNode, folderFrame: FolderFrame };
-const edgeTypes = {};
 const defaultViewport = { x: 24, y: 24, zoom: 0.85 };
+
+function TaskGraphControls({ taskId }: { taskId?: string }) {
+  const { getNodesBounds, getZoom, setCenter } = useReactFlow();
+  return (
+    <Controls showZoom={false} showFitView={false} showInteractive={false}>
+      {taskId && (
+        <ControlButton
+          aria-label="表示中のタスクを中央に戻す"
+          title="表示中のタスクを中央に戻す"
+          onClick={() => {
+            const { x, y, width, height } = getNodesBounds([taskId]);
+            if (!width || !height) return;
+            void setCenter(x + width / 2, y + height / 2, {
+              zoom: getZoom(),
+              duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180,
+            });
+          }}
+        >
+          <span aria-hidden="true" className="text-base leading-none">
+            ◎
+          </span>
+        </ControlButton>
+      )}
+    </Controls>
+  );
+}
 
 export default function TaskGraph({
   tasks,
   onSelect,
   revealMatches = false,
   selectedId,
+  initialFocusId,
+  interaction = 'complete',
+  embedded = false,
   layout = 'split',
 }: {
   tasks: GameTask[];
   onSelect: (task: GameTask) => void;
   revealMatches?: boolean;
   selectedId?: string;
-  layout?: 'loyalty' | 'depth' | 'split';
+  initialFocusId?: string;
+  interaction?: 'complete' | 'select';
+  embedded?: boolean;
+  layout?: TaskGraphLayout;
 }) {
   const { profile, availability, snapshot, edit, storageError, ready } = useGame();
   const [hovered, setHovered] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const fitViewOptions = useMemo(
+    () => ({ nodes: initialFocusId ? [{ id: initialFocusId }] : undefined, maxZoom: 0.85 }),
+    [initialFocusId],
+  );
   const folders = useMemo(
     () => (layout !== 'loyalty' ? [] : taskFolders(snapshot?.tasks ?? tasks)),
     [layout, snapshot?.tasks, tasks],
   );
-  const depths = useMemo(
-    () => (layout === 'depth' ? taskDepths(snapshot?.tasks ?? tasks) : new Map<string, number>()),
-    [layout, snapshot?.tasks, tasks],
-  );
-  const lines = useMemo(
-    () => traderTaskLines(snapshot?.tasks ?? tasks, tasks[0]?.trader ?? ''),
-    [snapshot?.tasks, tasks],
+  const {
+    columns: graphColumns,
+    columnByTask,
+    rows: lineRows,
+    placements,
+  } = useMemo(
+    () => taskGraphLayout(tasks, snapshot?.tasks ?? tasks, layout),
+    [tasks, snapshot?.tasks, layout],
   );
   const columnForTask = useCallback(
-    (task: GameTask) => {
-      if (layout === 'depth') return depths.get(task.id) ?? 0;
-      if (layout === 'split' && lines.connected.has(task.id))
-        return -(lines.depths.get(task.id) ?? 0) - 1;
-      return taskLoyaltyPlacement(task, snapshot?.tasks ?? tasks).level;
-    },
-    [layout, depths, lines, snapshot?.tasks, tasks],
-  );
-  const graphColumns = useMemo(
-    () =>
-      layout === 'depth'
-        ? [...new Set(tasks.map((task) => depths.get(task.id) ?? 0))]
-            .sort((a, b) => a - b)
-            .map((key) => ({ key, label: `深さ${key + 1}` }))
-        : layout === 'split'
-          ? [
-              ...[
-                ...new Set(
-                  tasks
-                    .filter((task) => lines.connected.has(task.id))
-                    .map((task) => lines.depths.get(task.id) ?? 0),
-                ),
-              ]
-                .sort((a, b) => a - b)
-                .map((depth) => ({ key: -depth - 1, label: `ライン · 深さ${depth + 1}` })),
-              ...loyaltyColumns.map((column) => ({ ...column, label: `単独 · ${column.label}` })),
-            ]
-          : loyaltyColumns,
-    [layout, tasks, depths, lines],
+    (task: GameTask) => columnByTask.get(task.id) ?? 0,
+    [columnByTask],
   );
   const visibleFolders = useMemo(
     () => visibleTaskFolders(folders, tasks, expanded, revealMatches, selectedId),
     [folders, tasks, expanded, revealMatches, selectedId],
   );
-  const lineRows = useMemo(() => {
-    const lineTasks =
-      layout === 'depth' ? tasks : tasks.filter((task) => lines.connected.has(task.id));
-    return layeredTaskRows(
-      lineTasks,
-      new Map(
-        lineTasks.map((task) => [
-          task.id,
-          graphColumns.findIndex((column) => column.key === columnForTask(task)),
-        ]),
-      ),
-    );
-  }, [layout, tasks, lines, graphColumns, columnForTask]);
   const folderByTask = useMemo(
     () =>
       new Map(visibleFolders.flatMap((folder) => folder.tasks.map((t) => [t.id, folder] as const))),
@@ -219,7 +144,7 @@ export default function TaskGraph({
     const nodes: Node[] = [];
     const emitted = new Set<string>();
     const addTask = (task: GameTask, folderColumn?: number) => {
-      const placement = taskLoyaltyPlacement(task, snapshot?.tasks ?? tasks);
+      const placement = placements.get(task.id)!;
       const column = placement.level;
       const displayColumn = folderColumn ?? columnForTask(task);
       const index = graphColumns.findIndex((c) => c.key === displayColumn);
@@ -242,6 +167,7 @@ export default function TaskGraph({
         sourcePosition: Position.Right,
         targetPosition: Position.Left,
         data: {
+          selected: interaction === 'select' && task.id === selectedId,
           collector: task.id === COLLECTOR_ID,
           favorite: state !== 'complete' && profile.favorites.includes(task.id),
           opacity: presentation.opacity,
@@ -389,6 +315,8 @@ export default function TaskGraph({
     graphColumns,
     columnForTask,
     lineRows,
+    placements,
+    interaction,
   ]);
   const edges = useMemo(() => {
     const ids = new Set(tasks.map((task) => task.id));
@@ -437,7 +365,7 @@ export default function TaskGraph({
     }
     const task = tasks.find((task) => task.id === id);
     if (!task) return;
-    if (details) {
+    if (details || interaction === 'select') {
       setHovered(null);
       onSelect(task);
     } else if (
@@ -448,7 +376,7 @@ export default function TaskGraph({
       edit((p) => toggleTaskCompletion(p, task));
   };
   return (
-    <HoverContext.Provider value={hover}>
+    <TaskGraphHoverContext.Provider value={hover}>
       <div
         className={`${styles.visualEdges} min-h-[320px] flex-1 rounded-xl border border-slate-700 bg-slate-950`}
         aria-label={
@@ -473,9 +401,11 @@ export default function TaskGraph({
           key={`${profile.id}:${tasks.map((t) => t.id).join(',')}`}
           nodes={nodes}
           edges={edges}
-          nodeTypes={nodeTypes}
-          edgeTypes={edgeTypes}
+          nodeTypes={taskGraphNodeTypes}
+          colorMode="dark"
           defaultViewport={defaultViewport}
+          fitView={!!initialFocusId}
+          fitViewOptions={fitViewOptions}
           minZoom={0.08}
           nodesDraggable={false}
           nodesConnectable={false}
@@ -493,9 +423,9 @@ export default function TaskGraph({
           onNodeClick={(event, node) => activateNode(node.id, event.shiftKey)}
         >
           <Background color="#334155" />
-          <Controls />
+          {embedded && <TaskGraphControls taskId={selectedId ?? initialFocusId} />}
         </ReactFlow>
       </div>
-    </HoverContext.Provider>
+    </TaskGraphHoverContext.Provider>
   );
 }
