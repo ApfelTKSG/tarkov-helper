@@ -22,7 +22,6 @@ import TaskTable from './TaskTable';
 import TaskSearchToolbar from './TaskSearchToolbar';
 import TaskDialog from './TaskDialog';
 import ApiImage from './ApiImage';
-import { TraderLoyaltyBadge, TraderReputationIcon } from './TraderStatusIcons';
 import { useTaskDialogNavigation } from './useTaskDialogNavigation';
 
 const taskFilters = [
@@ -163,12 +162,16 @@ export default function TraderDashboard({
           />
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h1 className="text-lg leading-tight font-semibold tracking-tight">{trader.name}</h1>
-            <TraderLoyaltyBadge level={goal.current.level} />
+            <span className="ui-badge text-[var(--ui-accent)]">
+              {goal.current.level === undefined
+                ? 'LL 未確定'
+                : goal.current.level === 0
+                  ? '未解放'
+                  : `LL ${goal.current.level}`}
+            </span>
           </div>
           <label className="flex items-center gap-2 text-xs text-[var(--ui-muted)]">
-            <span aria-hidden="true">
-              <TraderReputationIcon />
-            </span>
+            信頼度
             <input
               aria-label={`${trader.name} 現在の信頼度`}
               type="number"
@@ -213,14 +216,9 @@ export default function TraderDashboard({
         {(goal.target || nextUnlock) && (
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm tabular-nums">
             {goal.target && (
-              <p className="flex flex-wrap items-center gap-x-2" title={pmcHint || undefined}>
-                <span className="inline-flex items-center gap-1 text-[var(--ui-muted)]">
-                  <TraderLoyaltyBadge level={goal.target.level} />
-                  まで
-                </span>
-                <span className="text-[var(--ui-muted)]">
-                  <TraderReputationIcon label="不足している信頼度" />
-                </span>
+              <p className="flex flex-wrap items-baseline gap-x-2" title={pmcHint || undefined}>
+                <span className="text-[var(--ui-muted)]">次のLLまで</span>
+                <span className="text-[var(--ui-muted)]">信頼度</span>
                 <strong className="font-semibold">{number(goal.reputationGap ?? 0)}</strong>
               </p>
             )}

@@ -26,7 +26,6 @@ import TaskFirPopover from './TaskFirPopover';
 import TaskCompletionButton from './TaskCompletionButton';
 import TaskFavoriteButton from './TaskFavoriteButton';
 import TaskWikiLinks from './TaskWikiLinks';
-import { TraderReputationIcon } from './TraderStatusIcons';
 
 const number = (value: number) => value.toLocaleString('ja-JP', { maximumFractionDigits: 3 });
 export default function TaskTable({
@@ -302,19 +301,12 @@ export default function TaskTable({
             >
               <button
                 type="button"
-                className="flex h-full w-full items-center justify-end gap-1 px-3 py-2.5 hover:bg-slate-800 hover:text-slate-100"
-                aria-label="信頼度で並べ替え"
+                className="block h-full w-full px-3 py-2.5 text-right hover:bg-slate-800 hover:text-slate-100"
                 title="進行可能なタスクだけを昇順・降順・標準順に切り替え"
                 onClick={() => toggleSort('reputation')}
               >
-                <span aria-hidden="true" className="inline-flex items-center gap-1">
-                  <TraderReputationIcon />
-                  {columnSort?.key === 'reputation'
-                    ? columnSort.direction === 1
-                      ? '↑'
-                      : '↓'
-                    : '↕'}
-                </span>
+                信頼度{' '}
+                {columnSort?.key === 'reputation' ? (columnSort.direction === 1 ? '↑' : '↓') : '↕'}
               </button>
             </th>
             <th className="px-3 py-2.5 text-right font-normal">Wiki</th>
