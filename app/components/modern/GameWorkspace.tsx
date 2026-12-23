@@ -17,6 +17,7 @@ import MapOverview from './MapOverview';
 import ProfileControls from './ProfileControls';
 import LanguageSettings from './LanguageSettings';
 import AccessSettings from './AccessSettings';
+import AssetCredits from './AssetCredits';
 import CharacterSettings from './CharacterSettings';
 import StoryWorkspace from './StoryWorkspace';
 import { useTaskDialogNavigation } from './useTaskDialogNavigation';
@@ -200,25 +201,7 @@ export default function GameWorkspace({
               </div>
             </section>
           ))}
-        {section === 'settings' && (
-          <section
-            aria-label="素材の出典"
-            className="space-y-2 rounded border border-[var(--ui-line)] p-4"
-          >
-            <h2 className="font-semibold">素材の出典</h2>
-            <p className="text-sm text-[var(--ui-muted)]">
-              マップ選択ページの写真 © Battlestate Games ·{' '}
-              <a
-                className="ui-link underline"
-                href="https://github.com/RatScanner/RatScannerData/blob/1bfbdafd70400bb7ead707e55ff75d7689399b4b/THIRD_PARTY_NOTICES.md"
-                target="_blank"
-                rel="noreferrer"
-              >
-                RatScannerData の素材クレジット ↗
-              </a>
-            </p>
-          </section>
-        )}
+        {section === 'settings' && <AssetCredits />}
       </main>
     </div>
   );
