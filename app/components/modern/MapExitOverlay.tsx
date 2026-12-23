@@ -58,22 +58,26 @@ export function MapExitFilters({
 
 export default function MapExitOverlay({
   points,
+  enabled,
   view,
   size,
   selectedId,
   onSelect,
 }: {
   points: MapExitPin[];
+  enabled: ReadonlySet<ExitFilter>;
   view: MapFrame;
   size: MapSize;
   selectedId: string;
   onSelect: (id: string) => void;
 }) {
-  const markers = points.flatMap((point) =>
-    point.kind === 'shared'
-      ? (['pmc', 'scav'] as const).map((kind) => ({ ...point, id: `${point.id}:${kind}`, kind }))
-      : [{ ...point, kind: point.kind }],
-  );
+  const markers = points
+    .flatMap((point) =>
+      point.kind === 'shared'
+        ? (['pmc', 'scav'] as const).map((kind) => ({ ...point, id: `${point.id}:${kind}`, kind }))
+        : [{ ...point, kind: point.kind }],
+    )
+    .filter((point) => exitPinVisible(point, enabled));
   const groups = layoutMapPins(markers, view, size, 24, 'below');
   const selected = markers.find((point) => point.id === selectedId);
   const selectedGroup = selected && groups.find((group) => group.pins.includes(selected));

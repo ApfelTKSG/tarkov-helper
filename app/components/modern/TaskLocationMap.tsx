@@ -16,7 +16,7 @@ import TaskPinConnections from './TaskPinConnections';
 import { objectivePopupDetails } from '@/src/domain/objective-popup';
 import { isTransitObjective } from '@/src/domain/objective-map-locations';
 import { layoutMapPins, mapPinSizes, type MapPinSize } from '@/src/domain/map-viewport';
-import { exitPinVisible, mapExitPins, type ExitFilter } from '@/src/domain/map-exits';
+import { mapExitPins, type ExitFilter } from '@/src/domain/map-exits';
 
 const markerStyles: Partial<Record<string, { label: string; symbol: string }>> = {
   findQuestItem: { label: '回収', symbol: '↑' },
@@ -91,7 +91,6 @@ export default function TaskLocationMap({
       : undefined;
   const mapName = snapshot.maps.find((entry) => entry.id === mapId)?.name ?? 'マップ';
   const exits = mapExitPins(mapId, layerId, snapshot);
-  const visibleExits = exits.filter((point) => exitPinVisible(point, exitFilters));
   const pins = selectedTasks.flatMap((task) =>
     taskPins(task.objectives, mapId, layerId, snapshot, true).map((pin) => ({ ...pin, task })),
   );
@@ -342,7 +341,8 @@ export default function TaskLocationMap({
                           />
                         ))}
                         <MapExitOverlay
-                          points={visibleExits}
+                          points={exits}
+                          enabled={exitFilters}
                           view={view}
                           size={size}
                           selectedId={activeExitId}
